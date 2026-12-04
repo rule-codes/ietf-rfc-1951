@@ -32,15 +32,19 @@ extension `Deflate Equivalence Tests` {
                     case 0:
                         fast.writeBit(UInt8(value & 1))
                         plain.writeBit(UInt8(value & 1))
+
                     case 1...4:
                         fast.writeBits(value, count: count)
                         plain.writeBits(value, count: count)
+
                     case 5...7:
                         fast.writeBitsReversed(value, count: count)
                         plain.writeBitsReversed(value, count: count)
+
                     case 8:
                         fast.alignToByte()
                         plain.alignToByte()
+
                     default:
                         let bytes = (0..<count).map { _ in Byte(UInt8.random(in: 0...255, using: &rng)) }
                         fast.writeBytes(bytes)
