@@ -1,6 +1,6 @@
 import Byte
 
-@testable import RFC_1951
+@testable import IETF_RFC_1951
 
 extension Reference {
 

@@ -1,7 +1,7 @@
 import Byte
 import Testing
 
-@testable import RFC_1951
+@testable import IETF_RFC_1951
 
 enum `IETF.RFC.1951 Tests` {}
 
