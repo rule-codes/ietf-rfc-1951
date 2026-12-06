@@ -23,13 +23,13 @@ extension IETF.RFC.`1951` {
 
             var nextCode = [Int](repeating: 0, count: Self.maxBits + 1)
             var code = 0
-            (1...Self.maxBits).forEach { bits in
+            for bits in (1...Self.maxBits) {
                 code = (code + blCount[bits - 1]) << 1
                 nextCode[bits] = code
             }
 
             var kraft = 0
-            (1...Self.maxBits).forEach { bits in
+            for bits in (1...Self.maxBits) {
                 kraft += blCount[bits] << (Self.maxBits - bits)
             }
 
@@ -124,7 +124,7 @@ extension IETF.RFC.`1951`.HuffmanTree {
         for (symbol, code, length) in codes where length <= Self.fastBits {
             let baseBits = Self.fastBits - length
             let reversedCode = Self.reverseBits(code, count: length)
-            (0..<(1 << baseBits)).forEach { extra in
+            for extra in (0..<(1 << baseBits)) {
                 fastLookup[reversedCode | (extra << length)] = FastEntry(
                     symbol: UInt16(symbol),
                     length: UInt8(length)

@@ -108,7 +108,7 @@ extension `IETF.RFC.1951 Tests` {
             func `Large data round-trip`() throws {
 
                 var input: [Byte] = []
-                (0..<40_000).forEach { i in
+                for i in (0..<40_000) {
                     input.append(Byte(UInt8(i % 256)))
                 }
 
@@ -122,7 +122,7 @@ extension `IETF.RFC.1951 Tests` {
 
                 var input: [Byte] = []
 
-                (0..<32768).forEach { i in
+                for i in (0..<32768) {
                     input.append(Byte(UInt8((i * 7) % 256)))
                 }
 
@@ -136,7 +136,7 @@ extension `IETF.RFC.1951 Tests` {
             @Test
             func `Binary data with all byte values`() throws {
                 var input: [Byte] = []
-                (UInt8(0)...255).forEach { byte in
+                for byte in (UInt8(0)...255) {
                     input.append(Byte(byte))
                 }
 
@@ -196,7 +196,7 @@ extension `IETF.RFC.1951 Tests` {
 
                 var input: [Byte] = []
                 var value: UInt8 = 0
-                (0..<1000).forEach { i in
+                for i in (0..<1000) {
                     value = value &+ UInt8(i % 256) &+ 17
                     input.append(Byte(value))
                 }

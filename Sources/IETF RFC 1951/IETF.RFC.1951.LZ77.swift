@@ -131,7 +131,7 @@ extension IETF.RFC.`1951`.LZ77 {
                         ) {
                             tokens.append(.reference(length: match.length, distance: match.distance))
 
-                            (0..<match.length).forEach { offset in
+                            for offset in (0..<match.length) {
                                 unsafe Self.updateHash(
                                     for: bytes,
                                     at: position + offset,

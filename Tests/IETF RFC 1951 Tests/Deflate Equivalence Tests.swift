@@ -11,10 +11,10 @@ extension `Deflate Equivalence Tests` {
 
         @Test
         func `length and distance codes match the linear search for every value`() {
-            (0...300).forEach { length in
+            for length in (0...300) {
                 #expect(IETF.RFC.`1951`.encodeLengthCode(length) == Reference.lengthCode(length))
             }
-            (-2...33_000).forEach { distance in
+            for distance in (-2...33_000) {
                 #expect(IETF.RFC.`1951`.encodeDistanceCode(distance) == Reference.distanceCode(distance))
             }
         }

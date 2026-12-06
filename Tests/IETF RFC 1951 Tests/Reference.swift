@@ -92,7 +92,7 @@ extension Reference {
                     throw .distanceTooFar
                 }
                 let start = output.count - distance
-                (0..<length).forEach { i in
+                for i in (0..<length) {
                     output.append(output[start + i % distance])
                 }
             }
