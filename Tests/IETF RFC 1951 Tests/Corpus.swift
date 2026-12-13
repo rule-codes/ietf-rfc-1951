@@ -43,7 +43,7 @@ extension Corpus {
         bytes.reserveCapacity(count + 200)
         while bytes.count < count {
             let sentence = (0..<Int.random(in: 5...20, using: &rng))
-                .map { _ in String(words.randomElement(using: &rng)!) }
+                .map { _ in String(words[Int.random(in: words.indices, using: &rng)]) }
                 .joined(separator: " ")
             bytes.append(contentsOf: [Byte](utf8: sentence.prefix(1).uppercased() + sentence.dropFirst() + ". "))
         }

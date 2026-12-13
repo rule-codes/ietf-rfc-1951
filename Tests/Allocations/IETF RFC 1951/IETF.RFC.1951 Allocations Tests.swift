@@ -27,19 +27,35 @@
                 Benchmark.consume(output)
             }
             Self.record("IETF.RFC.`1951`.decompress(_:)", expected: 3) {
-                Benchmark.consume(try? IETF.RFC.`1951`.decompress(Self.deflated))
+                do throws(IETF.RFC.`1951`.Error) {
+                    Benchmark.consume(try IETF.RFC.`1951`.decompress(Self.deflated))
+                } catch {
+                    Benchmark.consume(error)
+                }
             }
             Self.record("IETF.RFC.`1951`.decompress(_:into:)", expected: 3) {
                 var output: [Byte] = []
-                try? IETF.RFC.`1951`.decompress(Self.deflated, into: &output)
+                do throws(IETF.RFC.`1951`.Error) {
+                    try IETF.RFC.`1951`.decompress(Self.deflated, into: &output)
+                } catch {
+                    Benchmark.consume(error)
+                }
                 Benchmark.consume(output)
             }
             Self.record("IETF.RFC.`1951`.decompressRaw(_:)", expected: 3) {
-                Benchmark.consume(try? IETF.RFC.`1951`.decompressRaw(Self.deflated))
+                do throws(IETF.RFC.`1951`.Error) {
+                    Benchmark.consume(try IETF.RFC.`1951`.decompressRaw(Self.deflated))
+                } catch {
+                    Benchmark.consume(error)
+                }
             }
             Self.record("IETF.RFC.`1951`.decompressRaw(_:into:)", expected: 3) {
                 var output: [Byte] = []
-                try? IETF.RFC.`1951`.decompressRaw(Self.deflated, into: &output)
+                do throws(IETF.RFC.`1951`.Error) {
+                    try IETF.RFC.`1951`.decompressRaw(Self.deflated, into: &output)
+                } catch {
+                    Benchmark.consume(error)
+                }
                 Benchmark.consume(output)
             }
         }

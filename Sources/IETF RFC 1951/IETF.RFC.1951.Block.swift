@@ -45,7 +45,7 @@ extension IETF.RFC.`1951` {
 
         writer.writeBit(isFinal ? 1 : 0)
         writer.writeBits(1, count: 2)
-        writer.reserveCapacity(tokens.count * 2 + 8)
+        writer.reserve(additional: tokens.count * 2 + 8)
 
         fixedLiteralCodes.withUnsafeBufferPointer { literalCodes in
             for token in tokens {

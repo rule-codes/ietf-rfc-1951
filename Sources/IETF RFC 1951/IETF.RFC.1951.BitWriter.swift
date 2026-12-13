@@ -16,7 +16,7 @@ extension IETF.RFC.`1951` {
 
 extension IETF.RFC.`1951`.BitWriter {
 
-    mutating func reserveCapacity(_ additional: Int) {
+    mutating func reserve(additional: Int) {
         buffer.reserveCapacity(buffer.count + additional)
     }
 
