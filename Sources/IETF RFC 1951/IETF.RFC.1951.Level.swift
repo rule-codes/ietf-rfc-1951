@@ -1,6 +1,6 @@
 extension IETF.RFC.`1951` {
 
-    public enum Level: Int, Sendable, Hashable, Codable, CaseIterable {
+    public enum Level: Int, Sendable, Hashable, CaseIterable {
 
         case none = 0
 
