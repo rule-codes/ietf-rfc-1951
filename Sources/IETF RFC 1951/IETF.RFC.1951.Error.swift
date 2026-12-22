@@ -2,7 +2,7 @@ public import Byte
 
 extension IETF.RFC.`1951` {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    public enum Error: Swift::Error, Equatable {
 
         case empty
 
@@ -71,3 +71,5 @@ extension IETF.RFC.`1951`.Error: CustomStringConvertible {
         }
     }
 }
+
+extension IETF.RFC.`1951`.Error: Swift.Hashable {}

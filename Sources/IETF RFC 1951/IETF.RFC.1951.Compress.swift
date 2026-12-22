@@ -18,7 +18,7 @@ extension IETF.RFC.`1951` {
         if inputArray.isEmpty {
 
             var writer = BitWriter(into: [])
-            encodeStoredBlock(data: inputArray[...], isFinal: true, into: &writer)
+            encodeStoredBlock(data: ArraySlice(inputArray), isFinal: true, into: &writer)
             output.append(contentsOf: writer.finish())
             return
         }
@@ -86,7 +86,7 @@ extension IETF.RFC.`1951` {
             let storedSize = chunk.count + 5
 
             if storedSize <= estimatedCompressedSize && chunk.count <= maxStoredBlockSize {
-                encodeStoredBlock(data: chunk[...], isFinal: isFinal, into: &writer)
+                encodeStoredBlock(data: ArraySlice(chunk), isFinal: isFinal, into: &writer)
             } else {
                 encodeFixedHuffmanBlock(tokens: tokens, isFinal: isFinal, into: &writer)
             }
@@ -113,30 +113,5 @@ extension IETF.RFC.`1951` {
         bits += 7
 
         return (bits + 7) / 8
-    }
-}
-
-extension IETF.RFC.`1951` {
-
-    public static func compressRaw<Input, Output>(
-        _ input: Input,
-        into output: inout Output,
-        level: Level = .balanced
-    )
-    where
-        Input: Swift::Collection,
-        Input.Element == Byte,
-        Output: RangeReplaceableCollection,
-        Output.Element == Byte
-    {
-
-        compress(input, into: &output, level: level)
-    }
-
-    public static func compressRaw<Bytes>(
-        _ input: Bytes,
-        level: Level = .balanced
-    ) -> [Byte] where Bytes: Swift::Collection, Bytes.Element == Byte {
-        compress(input, level: level)
     }
 }

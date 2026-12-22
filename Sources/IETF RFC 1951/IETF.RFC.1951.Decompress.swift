@@ -52,26 +52,3 @@ extension IETF.RFC.`1951` {
         return output
     }
 }
-
-extension IETF.RFC.`1951` {
-
-    public static func decompressRaw<Input, Output>(
-        _ input: Input,
-        into output: inout Output
-    ) throws(Error)
-    where
-        Input: Swift::Collection,
-        Input.Element == Byte,
-        Output: RangeReplaceableCollection,
-        Output.Element == Byte
-    {
-
-        try decompress(input, into: &output)
-    }
-
-    public static func decompressRaw<Bytes>(
-        _ input: Bytes
-    ) throws(Error) -> [Byte] where Bytes: Swift::Collection, Bytes.Element == Byte {
-        try decompress(input)
-    }
-}

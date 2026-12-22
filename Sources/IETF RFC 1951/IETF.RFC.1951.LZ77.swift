@@ -154,10 +154,6 @@ extension IETF.RFC.`1951`.LZ77 {
 extension IETF.RFC.`1951` {
 
     static func encodeLZ77(_ input: [Byte], level: Level) -> [LZ77Token] {
-        if level == .none || input.isEmpty {
-            return input.map { .literal($0) }
-        }
-
         var tokens: [LZ77Token] = []
         tokens.reserveCapacity(input.count)
 

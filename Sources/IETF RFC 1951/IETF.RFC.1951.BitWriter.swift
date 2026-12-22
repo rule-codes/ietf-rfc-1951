@@ -60,11 +60,6 @@ extension IETF.RFC.`1951`.BitWriter {
         accumulator = 0
     }
 
-    mutating func writeByte(_ byte: UInt8) {
-        alignToByte()
-        buffer.append(Byte(byte))
-    }
-
     mutating func writeBytes<Bytes: Swift::Sequence>(_ bytes: Bytes) where Bytes.Element == Byte {
         alignToByte()
         buffer.append(contentsOf: bytes)

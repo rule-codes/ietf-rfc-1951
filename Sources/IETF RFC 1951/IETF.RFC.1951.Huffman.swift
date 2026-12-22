@@ -196,7 +196,7 @@ extension IETF.RFC.`1951`.HuffmanTree {
             bitsRead += 1
 
             let reversedBits = Self.reverseBits(Int(bits), count: bitsRead)
-            for node in tree where node.children.right == bitsRead && node.children.left == reversedBits {
+            for node in tree where node.children == (reversedBits, bitsRead) {
                 return Int(node.symbol)
             }
         }

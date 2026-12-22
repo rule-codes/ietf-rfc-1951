@@ -49,22 +49,6 @@ extension `IETF.RFC.1951 Tests` {
                 #expect(output[1] == Byte(0xFE))
                 #expect(output.count > 2)
             }
-
-            @Test
-            func `Raw DEFLATE API matches regular API`() throws {
-                let input = [Byte](utf8: "Test data")
-
-                let compressed = IETF.RFC.`1951`.compress(input)
-                let compressedRaw = IETF.RFC.`1951`.compressRaw(input)
-
-                #expect(compressed == compressedRaw)
-
-                let decompressed = try IETF.RFC.`1951`.decompress(compressed)
-                let decompressedRaw = try IETF.RFC.`1951`.decompressRaw(compressedRaw)
-
-                #expect(decompressed == decompressedRaw)
-                #expect(decompressed == input)
-            }
         }
 
         @Suite
