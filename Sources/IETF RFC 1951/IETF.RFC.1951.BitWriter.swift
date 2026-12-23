@@ -16,6 +16,8 @@ extension IETF.RFC.`1951` {
 
 extension IETF.RFC.`1951`.BitWriter {
 
+    var phase: Int { bitCount & 7 }
+
     mutating func reserve(additional: Int) {
         buffer.reserveCapacity(buffer.count + additional)
     }
@@ -38,17 +40,6 @@ extension IETF.RFC.`1951`.BitWriter {
             accumulator &>>= 32
             bitCount &-= 32
         }
-    }
-
-    @inline(__always)
-    mutating func writeBitsReversed(_ value: UInt32, count: Int) {
-        var reversed: UInt32 = 0
-        var remaining = value
-        for _ in 0..<count {
-            reversed = reversed &<< 1 | remaining & 1
-            remaining &>>= 1
-        }
-        writeBits(reversed, count: count)
     }
 
     mutating func alignToByte() {

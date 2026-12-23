@@ -1,0 +1,58 @@
+import Byte
+import Testing
+
+@testable import IETF_RFC_1951
+
+@Suite struct `IETF.RFC.1951.Decompress Tests` {
+    @Test(arguments: IETF.RFC.`1951`.Level.allCases)
+    func `decompress says where the stream ended`(level: IETF.RFC.`1951`.Level) throws {
+        for input in [Corpus.text(3000), Corpus.random(300), [Byte(1)], []] {
+            let stream = IETF.RFC.`1951`.compress(input, level: level)
+            for extra in [0, 1, 7, 8, 9, 40] {
+                var output: [Byte] = []
+                let end = try IETF.RFC.`1951`.decompress(stream + [Byte](repeating: Byte(0xFF), count: extra), into: &output)
+                #expect(end == stream.count)
+                #expect(output == input)
+            }
+        }
+    }
+
+    @Test func `streams one after the other are read by their ends`() throws {
+        let inputs = [Corpus.text(500), Corpus.letters(700), Corpus.random(90)]
+        let joined = [Byte(9)] + inputs.flatMap { IETF.RFC.`1951`.compress($0) }
+        var rest = joined.dropFirst()
+        var outputs: [[Byte]] = []
+        while !rest.isEmpty {
+            var output: [Byte] = []
+            rest = rest[try IETF.RFC.`1951`.decompress(rest, into: &output)...]
+            outputs.append(output)
+        }
+        #expect(outputs == inputs)
+    }
+
+    @Test func `code lengths that ask for more words than there are are refused`() {
+        func stream(_ literal: [Int], _ distance: [Int], runs: [Int]? = nil) -> [Byte] {
+            var rng = Seeded(1)
+            var writer = Reference.BitWriter()
+            Corpus.writeDynamicHeader(
+                literalLengths: literal,
+                distanceLengths: distance,
+                codeLengthLengths: runs ?? Corpus.completeLengths(count: 19, maxLength: 7, using: &rng),
+                useRuns: false,
+                isFinal: true,
+                into: &writer
+            )
+            return writer.finish()
+        }
+        let good = [Int](repeating: 9, count: 257)
+        #expect(throws: IETF.RFC.`1951`.Error.invalidLiteralLengthTree) {
+            try IETF.RFC.`1951`.decompress(stream([1, 1, 1] + good.dropFirst(3), [1]))
+        }
+        #expect(throws: IETF.RFC.`1951`.Error.invalidDistanceTree) {
+            try IETF.RFC.`1951`.decompress(stream(good, [1, 1, 1]))
+        }
+        #expect(throws: IETF.RFC.`1951`.Error.invalidCodeLengthCodes) {
+            try IETF.RFC.`1951`.decompress(stream(good, [1], runs: [Int](repeating: 1, count: 19)))
+        }
+    }
+}

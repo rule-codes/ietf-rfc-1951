@@ -28,6 +28,8 @@ let package = Package(
             url: "https://github.com/rule-codes/byte",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/bit", branch: "main"),
+        .package(url: "https://github.com/rule-codes/huffman", branch: "main"),
     ],
     targets: [
         .target(
@@ -43,12 +45,19 @@ let package = Package(
                     package: "binary"
                 ),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Bit Pattern", package: "bit"),
+                .product(name: "Huffman", package: "huffman"),
             ]
+        ),
+        .systemLibrary(
+            name: "Zlib Shims",
+            providers: [.apt(["zlib1g-dev"])]
         ),
         .testTarget(
             name: "IETF RFC 1951 Tests",
             dependencies: [
                 .target(name: "IETF RFC 1951"),
+                .target(name: "Zlib Shims", condition: .when(platforms: [.linux, .macOS])),
                 .product(name: "Byte", package: "byte"),
             ]
         ),

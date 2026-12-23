@@ -27,6 +27,10 @@ extension IETF.RFC.`1951` {
         case invalidLengthCode(_ code: Int)
 
         case invalidDistanceCode(_ code: Int)
+
+        case invalidWindow(_ bits: UInt8)
+
+        case distanceBeyondWindow
     }
 }
 
@@ -68,6 +72,12 @@ extension IETF.RFC.`1951`.Error: CustomStringConvertible {
 
         case .invalidDistanceCode(let code):
             return "Invalid distance code: \(code)"
+
+        case .invalidWindow(let bits):
+            return "Invalid window: 2 to the power \(bits) bytes (must be 8 to 15)"
+
+        case .distanceBeyondWindow:
+            return "Back-reference points beyond the accepted window"
         }
     }
 }

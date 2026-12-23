@@ -5,7 +5,8 @@ extension IETF.RFC.`1951` {
     public static func compress<Input, Output>(
         _ input: Input,
         into output: inout Output,
-        level: Level = .balanced
+        level: Level = .balanced,
+        window: Window = .largest
     )
     where
         Input: Swift::Collection,
@@ -13,105 +14,45 @@ extension IETF.RFC.`1951` {
         Output: RangeReplaceableCollection,
         Output.Element == Byte
     {
-        let inputArray = Array(input)
-
-        if inputArray.isEmpty {
-
-            var writer = BitWriter(into: [])
-            encodeStoredBlock(data: ArraySlice(inputArray), isFinal: true, into: &writer)
-            output.append(contentsOf: writer.finish())
-            return
-        }
-
-        if level == .none {
-
-            compressStored(inputArray, into: &output)
+        let input = Array(input)
+        var writer = BitWriter(into: [])
+        if input.isEmpty || level == .none {
+            encodeStored(input[...], isFinal: true, into: &writer)
         } else {
-
-            compressDeflate(inputArray, into: &output, level: level)
+            deflate(input, effort: Effort(level), window: window, into: &writer)
         }
+        output.append(contentsOf: writer.finish())
     }
 
     public static func compress<Bytes>(
         _ input: Bytes,
-        level: Level = .balanced
+        level: Level = .balanced,
+        window: Window = .largest
     ) -> [Byte] where Bytes: Swift::Collection, Bytes.Element == Byte {
         var output: [Byte] = []
-        compress(input, into: &output, level: level)
+        compress(input, into: &output, level: level, window: window)
         return output
     }
 
-    private static func compressStored<Output: RangeReplaceableCollection>(
+    private static func deflate(
         _ input: [Byte],
-        into output: inout Output
-    ) where Output.Element == Byte {
-        var writer = BitWriter(into: [])
+        effort: Effort,
+        window: Window,
+        into writer: inout BitWriter
+    ) {
+        var matcher = Matcher(count: input.count, window: window, effort: effort)
+        var pending: Block?
         var position = 0
-
         while position < input.count {
-            let remaining = input.count - position
-            let blockSize = min(remaining, maxStoredBlockSize)
-            let isFinal = position + blockSize >= input.count
-
-            let slice = input[position..<(position + blockSize)]
-            encodeStoredBlock(data: slice, isFinal: isFinal, into: &writer)
-
-            position += blockSize
+            var tokens: [LZ77Token] = []
+            tokens.reserveCapacity(min(effort.tokens, input.count - position))
+            let end = matcher.encode(input, from: position, into: &tokens)
+            let block = Block(tokens, range: position..<end)
+            position = end
+            guard pending?.absorb(block, always: effort.merges) != true else { continue }
+            pending?.write(input, isFinal: false, into: &writer)
+            pending = block
         }
-
-        output.append(contentsOf: writer.finish())
-    }
-
-    private static func compressDeflate<Output: RangeReplaceableCollection>(
-        _ input: [Byte],
-        into output: inout Output,
-        level: Level
-    ) where Output.Element == Byte {
-
-        var writer = BitWriter(into: [])
-
-        let chunkSize = 32768
-        var position = 0
-
-        while position < input.count {
-            let remaining = input.count - position
-            let currentChunkSize = min(remaining, chunkSize)
-            let isFinal = position + currentChunkSize >= input.count
-
-            let chunk = Array(input[position..<(position + currentChunkSize)])
-
-            let tokens = encodeLZ77(chunk, level: level)
-
-            let estimatedCompressedSize = estimateCompressedSize(tokens: tokens)
-            let storedSize = chunk.count + 5
-
-            if storedSize <= estimatedCompressedSize && chunk.count <= maxStoredBlockSize {
-                encodeStoredBlock(data: ArraySlice(chunk), isFinal: isFinal, into: &writer)
-            } else {
-                encodeFixedHuffmanBlock(tokens: tokens, isFinal: isFinal, into: &writer)
-            }
-
-            position += currentChunkSize
-        }
-
-        output.append(contentsOf: writer.finish())
-    }
-
-    private static func estimateCompressedSize(tokens: [LZ77Token]) -> Int {
-        var bits = 3
-
-        for token in tokens {
-            switch token {
-            case .literal:
-                bits += 9
-
-            case .reference:
-                bits += 15
-            }
-        }
-
-        bits += 7
-
-        return (bits + 7) / 8
+        pending?.write(input, isFinal: true, into: &writer)
     }
 }

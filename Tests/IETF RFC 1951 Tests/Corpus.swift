@@ -28,6 +28,12 @@ extension Corpus {
         return Array(bytes.prefix(count))
     }
 
+    static func letters(_ count: Int, seed: UInt64 = 5) -> [Byte] {
+        var rng = Seeded(seed)
+        let alphabet = [Byte](utf8: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
+        return (0..<count).map { _ in alphabet[Int.random(in: alphabet.indices, using: &rng)] }
+    }
+
     static func random(_ count: Int, seed: UInt64 = 3) -> [Byte] {
         var rng = Seeded(seed)
         return (0..<count).map { _ in Byte(UInt8.random(in: 0...255, using: &rng)) }

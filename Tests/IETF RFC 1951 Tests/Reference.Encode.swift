@@ -4,51 +4,6 @@ import Byte
 
 extension Reference {
 
-    static func compress(_ input: [Byte], level: IETF.RFC.`1951`.Level) -> [Byte] {
-        var writer = BitWriter()
-        if input.isEmpty {
-            encodeStoredBlock(input[...], isFinal: true, into: &writer)
-            return writer.finish()
-        }
-        let chunkSize = level == .none ? 65535 : 32768
-        var position = 0
-        while position < input.count {
-            let size = min(input.count - position, chunkSize)
-            let isFinal = position + size >= input.count
-            let chunk = Array(input[position..<(position + size)])
-            if level == .none {
-                encodeStoredBlock(chunk[...], isFinal: isFinal, into: &writer)
-            } else {
-                let tokens = LZ77.tokens(chunk, level: level)
-                var bits = 3 + 7
-                for token in tokens {
-                    switch token {
-                    case .literal: bits += 9
-                    case .reference: bits += 15
-                    }
-                }
-                if chunk.count + 5 <= (bits + 7) / 8 {
-                    encodeStoredBlock(chunk[...], isFinal: isFinal, into: &writer)
-                } else {
-                    encodeFixedHuffmanBlock(tokens, isFinal: isFinal, into: &writer)
-                }
-            }
-            position += size
-        }
-        return writer.finish()
-    }
-
-    private static func encodeStoredBlock(_ data: ArraySlice<Byte>, isFinal: Bool, into writer: inout BitWriter) {
-        writer.writeBit(isFinal ? 1 : 0)
-        writer.writeBits(0, count: 2)
-        writer.alignToByte()
-        let len = UInt16(data.count)
-        let nlen = ~len
-        writer.writeBytes([Byte(UInt8(len & 0xFF)), Byte(UInt8(len >> 8))])
-        writer.writeBytes([Byte(UInt8(nlen & 0xFF)), Byte(UInt8(nlen >> 8))])
-        writer.writeBytes(Array(data))
-    }
-
     static func encodeFixedHuffmanBlock(
         _ tokens: [IETF.RFC.`1951`.LZ77Token],
         isFinal: Bool,
@@ -57,7 +12,7 @@ extension Reference {
         writer.writeBit(isFinal ? 1 : 0)
         writer.writeBits(1, count: 2)
         for token in tokens {
-            switch token {
+            switch token.value {
             case .literal(let byte):
                 encodeFixedLiteral(Int(byte.underlying), into: &writer)
 

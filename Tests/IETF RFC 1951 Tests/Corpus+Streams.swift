@@ -133,7 +133,7 @@ extension Corpus {
             writer.writeBitsReversed(UInt32(literalCodes[symbol]), count: literalLengths[symbol])
         }
         for token in tokens {
-            switch token {
+            switch token.value {
             case .literal(let byte):
                 literal(Int(byte.underlying))
 

@@ -6,7 +6,10 @@ extension Reference {
         private var fastLookup: [(symbol: Int, length: Int)]
         private var long: [(symbol: Int, code: Int, length: Int)] = []
 
-        init(lengths: [Int]) {
+        init(lengths: [Int], refusal: IETF.RFC.`1951`.Error) throws(IETF.RFC.`1951`.Error) {
+            guard lengths.reduce(0, { $0 + ($1 > 0 ? 1 << (15 - $1) : 0) }) <= 1 << 15 else {
+                throw refusal
+            }
             var blCount = [Int](repeating: 0, count: 16)
             for len in lengths where len > 0 {
                 blCount[len] += 1

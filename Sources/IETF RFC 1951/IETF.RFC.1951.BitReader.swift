@@ -3,7 +3,7 @@ extension IETF.RFC.`1951` {
     @safe
     struct BitReader {
         private let bytes: UnsafeRawBufferPointer
-        private var position: Int = 0
+        private(set) var position: Int = 0
         private(set) var buffer: UInt64 = 0
         private(set) var available: Int = 0
 
@@ -83,13 +83,13 @@ extension IETF.RFC.`1951`.BitReader {
 
     mutating func readBytes(
         _ count: Int,
-        into window: inout IETF.RFC.`1951`.Window
+        into inflated: inout IETF.RFC.`1951`.Inflated
     ) throws(IETF.RFC.`1951`.Error) {
         alignToByte()
         guard unsafe count <= bytes.count &- position else {
             throw .unexpectedEndOfInput
         }
-        unsafe window.append(UnsafeRawBufferPointer(rebasing: bytes[position..<(position &+ count)]))
+        unsafe inflated.append(UnsafeRawBufferPointer(rebasing: bytes[position..<(position &+ count)]))
         position &+= count
     }
 }

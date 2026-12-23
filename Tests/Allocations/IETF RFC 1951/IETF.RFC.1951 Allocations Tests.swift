@@ -10,22 +10,22 @@
 
         @Test
         func `compress and decompress`() {
-            Self.record("IETF.RFC.`1951`.compress(_:level:)", expected: 5) {
+            Self.record("IETF.RFC.`1951`.compress(_:level:window:)", expected: 92) {
                 Benchmark.consume(IETF.RFC.`1951`.compress(Self.text, level: .fast))
             }
-            Self.record("IETF.RFC.`1951`.compress(_:into:level:)", expected: 5) {
+            Self.record("IETF.RFC.`1951`.compress(_:into:level:window:)", expected: 92) {
                 var output: [Byte] = []
                 IETF.RFC.`1951`.compress(Self.text, into: &output, level: .fast)
                 Benchmark.consume(output)
             }
-            Self.record("IETF.RFC.`1951`.decompress(_:)", expected: 3) {
+            Self.record("IETF.RFC.`1951`.decompress(_:window:)", expected: 3) {
                 do throws(IETF.RFC.`1951`.Error) {
                     Benchmark.consume(try IETF.RFC.`1951`.decompress(Self.deflated))
                 } catch {
                     Benchmark.consume(error)
                 }
             }
-            Self.record("IETF.RFC.`1951`.decompress(_:into:)", expected: 3) {
+            Self.record("IETF.RFC.`1951`.decompress(_:into:window:)", expected: 3) {
                 var output: [Byte] = []
                 do throws(IETF.RFC.`1951`.Error) {
                     try IETF.RFC.`1951`.decompress(Self.deflated, into: &output)

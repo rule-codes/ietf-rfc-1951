@@ -38,8 +38,8 @@ extension Reference {
         case 1:
             try decodeHuffmanBlock(
                 from: &reader,
-                literalTree: Tree(lengths: IETF.RFC.`1951`.fixedLiteralLengths),
-                distanceTree: Tree(lengths: [Int](repeating: 5, count: 32)),
+                literalTree: try Tree(lengths: IETF.RFC.`1951`.fixedLiteralLengths.map(Int.init), refusal: .invalidLiteralLengthTree),
+                distanceTree: try Tree(lengths: [Int](repeating: 5, count: 32), refusal: .invalidDistanceTree),
                 into: &output,
                 origin: origin
             )
@@ -110,7 +110,7 @@ extension Reference {
         for i in 0..<hclen {
             codeLengthLengths[IETF.RFC.`1951`.codeLengthOrder[i]] = Int(try reader.readBits(3))
         }
-        let codeLengthTree = Tree(lengths: codeLengthLengths)
+        let codeLengthTree = try Tree(lengths: codeLengthLengths, refusal: .invalidCodeLengthCodes)
 
         var all = [Int]()
         while all.count < hlit + hdist {
@@ -131,7 +131,9 @@ extension Reference {
 
         let literal = Array(all.prefix(hlit))
         let distance = Array(all.dropFirst(hlit).prefix(hdist))
-        let distanceTree = distance.allSatisfy { $0 == 0 } ? Tree(lengths: [1]) : Tree(lengths: distance)
-        return (Tree(lengths: literal), distanceTree)
+        return (
+            try Tree(lengths: literal, refusal: .invalidLiteralLengthTree),
+            try Tree(lengths: distance.allSatisfy { $0 == 0 } ? [1] : distance, refusal: .invalidDistanceTree)
+        )
     }
 }
