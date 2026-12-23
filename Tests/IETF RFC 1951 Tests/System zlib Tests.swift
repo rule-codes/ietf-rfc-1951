@@ -33,6 +33,17 @@ import Testing
             return isDone ? output : nil
         }
 
+        @Test(arguments: IETF.RFC.`1951`.Level.allCases)
+        func `zlib reads all that was given before a flush`(level: IETF.RFC.`1951`.Level) {
+            for input in Self.inputs where !input.isEmpty {
+                var compressor = IETF.RFC.`1951`.Compressor(level: level)
+                var stream: [Byte] = []
+                compressor.update(input, into: &stream)
+                compressor.flush(into: &stream)
+                #expect(Self.inflated(stream + [Byte(3), Byte(0)], bits: 15, room: input.count) == input)
+            }
+        }
+
         private static func inflated(_ input: [Byte], bits: UInt8, room: Int) -> [Byte]? {
             unsafe run(input, room: room + 1) { stream in
                 let size = unsafe Int32(MemoryLayout<z_stream>.size)

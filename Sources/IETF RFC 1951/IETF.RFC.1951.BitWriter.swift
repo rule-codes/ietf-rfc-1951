@@ -18,10 +18,6 @@ extension IETF.RFC.`1951`.BitWriter {
 
     var phase: Int { bitCount & 7 }
 
-    mutating func reserve(additional: Int) {
-        buffer.reserveCapacity(buffer.count + additional)
-    }
-
     mutating func writeBit(_ bit: UInt8) {
         writeBits(UInt32(bit & 1), count: 1)
     }
@@ -58,6 +54,13 @@ extension IETF.RFC.`1951`.BitWriter {
 
     mutating func writeUInt16LE(_ value: UInt16) {
         writeBytes(value.bytes(endianness: .little))
+    }
+
+    mutating func give<Output: RangeReplaceableCollection>(
+        to output: inout Output
+    ) where Output.Element == Byte {
+        output.append(contentsOf: buffer)
+        buffer.removeAll(keepingCapacity: true)
     }
 
     mutating func finish() -> [Byte] {

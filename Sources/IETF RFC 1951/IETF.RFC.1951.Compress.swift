@@ -14,14 +14,9 @@ extension IETF.RFC.`1951` {
         Output: RangeReplaceableCollection,
         Output.Element == Byte
     {
-        let input = Array(input)
-        var writer = BitWriter(into: [])
-        if input.isEmpty || level == .none {
-            encodeStored(input[...], isFinal: true, into: &writer)
-        } else {
-            deflate(input, effort: Effort(level), window: window, into: &writer)
-        }
-        output.append(contentsOf: writer.finish())
+        var compressor = Compressor(level: level, window: window)
+        compressor.update(input, into: &output)
+        compressor.finish(into: &output)
     }
 
     public static func compress<Bytes>(
@@ -34,25 +29,10 @@ extension IETF.RFC.`1951` {
         return output
     }
 
-    private static func deflate(
-        _ input: [Byte],
-        effort: Effort,
-        window: Window,
-        into writer: inout BitWriter
-    ) {
-        var matcher = Matcher(count: input.count, window: window, effort: effort)
-        var pending: Block?
-        var position = 0
-        while position < input.count {
-            var tokens: [LZ77Token] = []
-            tokens.reserveCapacity(min(effort.tokens, input.count - position))
-            let end = matcher.encode(input, from: position, into: &tokens)
-            let block = Block(tokens, range: position..<end)
-            position = end
-            guard pending?.absorb(block, always: effort.merges) != true else { continue }
-            pending?.write(input, isFinal: false, into: &writer)
-            pending = block
-        }
-        pending?.write(input, isFinal: true, into: &writer)
+    static func withBytes<Bytes, Value>(
+        of bytes: Bytes,
+        _ body: (UnsafeBufferPointer<Byte>) -> Value
+    ) -> Value where Bytes: Swift::Collection, Bytes.Element == Byte {
+        bytes.withContiguousStorageIfAvailable(body) ?? Array(bytes).withUnsafeBufferPointer(body)
     }
 }

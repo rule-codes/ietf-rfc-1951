@@ -4,11 +4,11 @@ extension IETF.RFC.`1951` {
     struct BitReader {
         private let bytes: UnsafeRawBufferPointer
         private(set) var position: Int = 0
-        private(set) var buffer: UInt64 = 0
-        private(set) var available: Int = 0
+        private(set) var held: Held
 
-        init(_ bytes: UnsafeRawBufferPointer) {
+        init(_ bytes: UnsafeRawBufferPointer, held: Held = Held()) {
             unsafe self.bytes = bytes
+            self.held = held
         }
     }
 }
@@ -16,80 +16,56 @@ extension IETF.RFC.`1951` {
 extension IETF.RFC.`1951`.BitReader {
 
     @inline(__always)
+    var buffer: UInt64 { held.buffer }
+
+    @inline(__always)
+    var available: Int { held.available }
+
+    @inline(__always)
     mutating func refill() {
         guard available <= 56 else { return }
         if unsafe position &+ 8 <= bytes.count {
             let word = unsafe bytes.loadUnaligned(fromByteOffset: position, as: UInt64.self)
-            buffer |= UInt64(littleEndian: word) &<< UInt64(available)
+            held.buffer |= UInt64(littleEndian: word) &<< UInt64(available)
             position &+= (63 &- available) &>> 3
-            available |= 56
+            held.available |= 56
         } else {
             while available <= 56, unsafe position < bytes.count {
-                buffer |= UInt64(unsafe bytes[position]) &<< UInt64(available)
+                held.buffer |= UInt64(unsafe bytes[position]) &<< UInt64(available)
                 position &+= 1
-                available &+= 8
+                held.available &+= 8
             }
         }
     }
 
     @inline(__always)
     mutating func consume(_ count: Int) {
-        buffer &>>= UInt64(count)
-        available &-= count
+        held.buffer &>>= UInt64(count)
+        held.available &-= count
     }
 
     @inline(__always)
-    mutating func take(_ count: Int) throws(IETF.RFC.`1951`.Error) -> UInt32 {
-        guard count <= available else {
-            throw .unexpectedEndOfInput
-        }
+    mutating func take(_ count: Int) -> UInt32? {
+        guard count <= available else { return nil }
         let value = UInt32(truncatingIfNeeded: buffer & ((1 &<< UInt64(count)) &- 1))
         consume(count)
         return value
     }
 
-    mutating func readBits(_ count: Int) throws(IETF.RFC.`1951`.Error) -> UInt32 {
-        refill()
-        return try take(count)
-    }
-
-    mutating func readBit() throws(IETF.RFC.`1951`.Error) -> UInt32 {
-        try readBits(1)
-    }
-
-    var hasMoreBits: Bool {
-        mutating get {
-            refill()
-            return available > 0
-        }
-    }
-
     mutating func alignToByte() {
         consume(available & 7)
+    }
+
+    mutating func rewind() {
+        alignToByte()
         position &-= available &>> 3
-        buffer = 0
-        available = 0
+        held = Held()
     }
 
-    mutating func readUInt16LE() throws(IETF.RFC.`1951`.Error) -> UInt16 {
-        alignToByte()
-        guard unsafe position &+ 2 <= bytes.count else {
-            throw .unexpectedEndOfInput
-        }
-        let value = UInt16(unsafe bytes[position]) | UInt16(unsafe bytes[position &+ 1]) &<< 8
-        position &+= 2
-        return value
-    }
-
-    mutating func readBytes(
-        _ count: Int,
-        into inflated: inout IETF.RFC.`1951`.Inflated
-    ) throws(IETF.RFC.`1951`.Error) {
-        alignToByte()
-        guard unsafe count <= bytes.count &- position else {
-            throw .unexpectedEndOfInput
-        }
-        unsafe inflated.append(UnsafeRawBufferPointer(rebasing: bytes[position..<(position &+ count)]))
-        position &+= count
+    mutating func copy(maximum count: Int, into inflated: inout IETF.RFC.`1951`.Inflated.Tail) -> Int {
+        let taken = unsafe min(count, bytes.count &- position, max(inflated.room, 0))
+        unsafe inflated.append(UnsafeRawBufferPointer(rebasing: bytes[position..<(position &+ taken)]))
+        position &+= taken
+        return taken
     }
 }

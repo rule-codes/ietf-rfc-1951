@@ -20,8 +20,15 @@ extension IETF.RFC.`1951`.Block {
 
     static let largest = 1 << 17
 
+    static let longest = 1 << 19
+
+    mutating func slide(by count: Int) {
+        range = (range.lowerBound - count)..<(range.upperBound - count)
+    }
+
     mutating func absorb(_ next: Self, always: Bool) -> Bool {
         guard tokens.count + next.tokens.count <= Self.largest,
+            next.range.upperBound - range.lowerBound <= Self.longest,
             always || (counts.isStored && next.counts.isStored)
         else { return false }
         let joined = counts.joined(with: next.counts)

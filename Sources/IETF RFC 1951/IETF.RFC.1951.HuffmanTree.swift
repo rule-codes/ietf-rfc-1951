@@ -59,7 +59,7 @@ extension IETF.RFC.`1951`.HuffmanTree {
     static func decode(
         _ table: UnsafeBufferPointer<UInt32>,
         from reader: inout IETF.RFC.`1951`.BitReader
-    ) throws(IETF.RFC.`1951`.Error) -> UInt32 {
+    ) throws(IETF.RFC.`1951`.Error) -> UInt32? {
         let bits = reader.buffer
         var entry = unsafe table[Int(truncatingIfNeeded: bits) & ((1 << primaryBits) - 1)]
         if entry & link != 0 {
@@ -68,8 +68,9 @@ extension IETF.RFC.`1951`.HuffmanTree {
             entry = unsafe table[Int(entry & 0xFFFF) &+ index]
         }
         let length = Int((entry >> 16) & 31)
-        guard length != 0, length <= reader.available else {
-            throw .invalidHuffmanCode
+        guard UInt(bitPattern: length &- 1) < UInt(bitPattern: reader.available) else {
+            guard length != 0 || reader.available < 15 else { throw .invalidHuffmanCode }
+            return nil
         }
         reader.consume(length)
         return entry

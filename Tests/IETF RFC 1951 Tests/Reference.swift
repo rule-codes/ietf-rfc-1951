@@ -33,7 +33,9 @@ extension Reference {
             guard len == ~nlen else {
                 throw .invalidStoredBlockLength
             }
-            output.append(contentsOf: try reader.readBytes(Int(len)))
+            for _ in 0..<len {
+                output.append(contentsOf: try reader.readBytes(1))
+            }
 
         case 1:
             try decodeHuffmanBlock(

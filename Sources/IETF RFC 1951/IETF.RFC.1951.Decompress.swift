@@ -17,35 +17,10 @@ extension IETF.RFC.`1951` {
         guard !input.isEmpty else {
             throw .empty
         }
-
-        var inflated = Inflated(capacity: input.count * 4, reach: window.size)
-        defer { inflated.deallocate() }
-        let outcome =
-            input.withContiguousStorageIfAvailable { bytes in
-                Result { () throws(Error) in
-                    try unsafe inflate(UnsafeRawBufferPointer(bytes), into: &inflated)
-                }
-            }
-            ?? Array(input).withUnsafeBytes { bytes in
-                Result { () throws(Error) in
-                    try unsafe inflate(bytes, into: &inflated)
-                }
-            }
-        inflated.append(to: &output)
-        return input.index(input.startIndex, offsetBy: try outcome.get())
-    }
-
-    private static func inflate(
-        _ bytes: UnsafeRawBufferPointer,
-        into inflated: inout Inflated
-    ) throws(Error) -> Int {
-        var reader = unsafe BitReader(bytes)
-        var isFinal = false
-        while !isFinal {
-            isFinal = try decodeBlock(from: &reader, into: &inflated)
-        }
-        reader.alignToByte()
-        return reader.position
+        var decompressor = Decompressor(window: window)
+        let end = try decompressor.update(input, into: &output)
+        try decompressor.finish()
+        return end
     }
 
     public static func decompress<Bytes>(

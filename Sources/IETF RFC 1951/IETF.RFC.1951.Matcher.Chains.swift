@@ -8,6 +8,7 @@ extension IETF.RFC.`1951`.Matcher {
         let bytes: UnsafeRawBufferPointer
         let head: UnsafeMutableBufferPointer<UInt32>
         let previous: UnsafeMutableBufferPointer<UInt32>
+        let origin: UInt32
         let window: Int
         let effort: IETF.RFC.`1951`.Effort
     }
@@ -17,10 +18,20 @@ extension IETF.RFC.`1951`.Matcher.Chains {
 
     typealias Match = (length: Int, distance: Int)
 
-    func encode(from start: Int, into tokens: inout [IETF.RFC.`1951`.LZ77Token]) -> Int {
+    func learn(_ positions: Range<Int>) {
+        for position in positions { insert(position) }
+    }
+
+    func encode(
+        from start: inout Int,
+        resuming resumed: inout Match?,
+        upTo limit: IETF.RFC.`1951`.Block.Limit,
+        into tokens: inout [IETF.RFC.`1951`.LZ77Token]
+    ) {
         var position = start
-        var known: Match?
-        while unsafe position < bytes.count, tokens.count < effort.tokens {
+        var known = resumed
+        let end = unsafe min(bytes.count - limit.lookahead, limit.end)
+        while position < end, tokens.count < limit.tokens {
             let match = known ?? find(at: position, longerThan: IETF.RFC.`1951`.Matcher.shortest - 1)
             known = nil
             insert(position)
@@ -42,7 +53,8 @@ extension IETF.RFC.`1951`.Matcher.Chains {
             for offset in 1..<match.length { insert(position &+ offset) }
             position += match.length
         }
-        return position
+        start = position
+        resumed = known
     }
 
     @inline(__always)
@@ -58,7 +70,7 @@ extension IETF.RFC.`1951`.Matcher.Chains {
         guard unsafe position &+ 2 < bytes.count else { return }
         let slot = hash(at: position)
         unsafe previous[position & (previous.count &- 1)] = head[slot]
-        unsafe head[slot] = UInt32(truncatingIfNeeded: position &+ 1)
+        unsafe head[slot] = origin &+ UInt32(truncatingIfNeeded: position &+ 1)
     }
 
     @inline(__always)
@@ -67,7 +79,7 @@ extension IETF.RFC.`1951`.Matcher.Chains {
         var best: Match = (floor, 0)
         guard limit > floor else { return best }
         let farthest = min(window, position)
-        let stamp = UInt32(truncatingIfNeeded: position &+ 1)
+        let stamp = origin &+ UInt32(truncatingIfNeeded: position &+ 1)
         var stored = unsafe head[hash(at: position)]
         var reached = 0
         var chain = floor >= effort.good ? effort.chain &>> 2 : effort.chain

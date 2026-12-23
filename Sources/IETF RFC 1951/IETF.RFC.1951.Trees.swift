@@ -1,84 +1,86 @@
-internal import Bit_Pattern
-internal import Huffman
-
 extension IETF.RFC.`1951` {
 
-    static let codeLengthOrder: [Int] = [
-        16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
-    ]
+    struct Trees {
 
-    static func readDynamicTrees(
-        from reader: inout BitReader
-    ) throws(Error) -> (literalLength: HuffmanTree, distance: HuffmanTree) {
+        let literalLength: HuffmanTree
+        let distance: HuffmanTree
+    }
+}
 
-        let hlit = Int(try reader.readBits(5)) + 257
-        let hdist = Int(try reader.readBits(5)) + 1
-        let hclen = Int(try reader.readBits(4)) + 4
+extension IETF.RFC.`1951`.Trees {
 
-        var codeLengthLengths = [UInt8](repeating: 0, count: 19)
-        for i in 0..<hclen {
-            codeLengthLengths[codeLengthOrder[i]] = UInt8(try reader.readBits(3))
-        }
-
-        let codeLengthTable = Huffman.Table(
-            try code(codeLengthLengths, orThrow: .invalidCodeLengthCodes),
-            order: .lsb
-        )
-
-        var allLengths = [UInt8]()
-        allLengths.reserveCapacity(hlit + hdist + 138)
-
-        while allLengths.count < hlit + hdist {
-            reader.refill()
-            guard let match = codeLengthTable[UInt32(truncatingIfNeeded: reader.buffer)],
-                match.length <= reader.available
-            else {
-                throw .invalidHuffmanCode
-            }
-            reader.consume(Int(match.length))
-            let symbol = match.symbol
-
-            if symbol < 16 {
-
-                allLengths.append(UInt8(symbol))
-            } else if symbol == 16 {
-
-                guard let last = allLengths.last else {
-                    throw .invalidLiteralLengthTree
-                }
-                let repeatCount = Int(try reader.readBits(2)) + 3
-                allLengths.append(contentsOf: repeatElement(last, count: repeatCount))
-            } else if symbol == 17 {
-
-                let repeatCount = Int(try reader.readBits(3)) + 3
-                allLengths.append(contentsOf: repeatElement(0, count: repeatCount))
-            } else if symbol == 18 {
-
-                let repeatCount = Int(try reader.readBits(7)) + 11
-                allLengths.append(contentsOf: repeatElement(0, count: repeatCount))
-            }
-        }
-
-        let distanceLengths = Array(allLengths.dropFirst(hlit).prefix(hdist))
-        let hasDistances = distanceLengths.contains { $0 > 0 }
-
-        return (
-            HuffmanTree(
-                try code(Array(allLengths.prefix(hlit)), orThrow: .invalidLiteralLengthTree),
-                payload: literalLengthPayload
-            ),
-            HuffmanTree(
-                try code(hasDistances ? distanceLengths : [1], orThrow: .invalidDistanceTree),
-                payload: distancePayload
-            )
-        )
+    static var fixed: Self {
+        Self(literalLength: IETF.RFC.`1951`.fixedLiteralLengthTree, distance: IETF.RFC.`1951`.fixedDistanceTree)
     }
 
-    private static func code(_ lengths: [UInt8], orThrow refusal: IETF.RFC.`1951`.Error) throws(Error) -> Huffman.Code {
-        do throws(Huffman.Error) {
-            return try Huffman.Code(Huffman.Lengths(lengths))
-        } catch {
-            throw refusal
+    func decode(
+        from reader: inout IETF.RFC.`1951`.BitReader,
+        into inflated: inout IETF.RFC.`1951`.Inflated.Tail
+    ) throws(IETF.RFC.`1951`.Error) -> Pause {
+        try literalLength.table.withUnsafeBufferPointer { literal throws(IETF.RFC.`1951`.Error) in
+            try distance.table.withUnsafeBufferPointer { distance throws(IETF.RFC.`1951`.Error) in
+                try unsafe Self.decode(from: &reader, into: &inflated, literal: literal, distance: distance)
+            }
         }
+    }
+
+    private static func decode(
+        from reader: inout IETF.RFC.`1951`.BitReader,
+        into inflated: inout IETF.RFC.`1951`.Inflated.Tail,
+        literal: UnsafeBufferPointer<UInt32>,
+        distance: UnsafeBufferPointer<UInt32>
+    ) throws(IETF.RFC.`1951`.Error) -> Pause {
+        typealias RFC = IETF.RFC.`1951`
+        var bits = reader
+        var out = inflated
+        defer {
+            reader = bits
+            inflated = out
+        }
+        while out.room > 0 {
+            if bits.available < 15 {
+                bits.refill()
+            }
+            let start = bits
+            guard let entry = try unsafe RFC.HuffmanTree.decode(literal, from: &bits) else { return .endOfInput }
+
+            switch entry >> RFC.kindShift {
+            case RFC.kindLiteral:
+                out.append(UInt8(truncatingIfNeeded: entry))
+
+            case RFC.kindEnd:
+                return .endOfBlock
+
+            case RFC.kindLengthOrDistance:
+                bits.refill()
+                guard let lengthExtra = bits.take(Int((entry >> RFC.extraShift) & 15)),
+                    let distanceEntry = try unsafe RFC.HuffmanTree.decode(distance, from: &bits)
+                else {
+                    bits = start
+                    bits.refill()
+                    return .endOfInput
+                }
+                guard distanceEntry >> RFC.kindShift == RFC.kindLengthOrDistance else {
+                    throw .invalidDistanceCode(Int(distanceEntry & 0xFFFF))
+                }
+                guard let distanceExtra = bits.take(Int((distanceEntry >> RFC.extraShift) & 15)) else {
+                    bits = start
+                    bits.refill()
+                    return .endOfInput
+                }
+                let distance = Int(distanceEntry & 0xFFFF) &+ Int(distanceExtra)
+                guard distance <= out.count else {
+                    throw .distanceTooFar
+                }
+                guard distance <= out.reach else {
+                    throw .distanceBeyondWindow
+                }
+                out.copy(distance: distance, length: Int(entry & 0xFFFF) &+ Int(lengthExtra))
+
+            default:
+                throw .invalidLengthCode(Int(entry & 0xFFFF))
+            }
+        }
+        return .noRoom
     }
 }

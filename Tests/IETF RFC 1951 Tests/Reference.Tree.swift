@@ -73,6 +73,6 @@ extension Reference.Tree {
                 return node.symbol
             }
         }
-        throw .invalidHuffmanCode
+        throw bitsRead < 15 ? .unexpectedEndOfInput : .invalidHuffmanCode
     }
 }
