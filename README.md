@@ -28,5 +28,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### IETF_RFC_1951
 
 - `IETF.RFC.1951` (enum)
+- `IETF.RFC.1951.Compressor` (struct)
+- `IETF.RFC.1951.Decompressor` (struct)
 - `IETF.RFC.1951.Error` (enum)
 - `IETF.RFC.1951.Level` (enum)
+- `IETF.RFC.1951.Window` (struct)
