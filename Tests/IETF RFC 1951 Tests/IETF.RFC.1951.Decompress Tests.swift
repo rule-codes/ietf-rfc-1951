@@ -30,6 +30,23 @@ import Testing
         #expect(outputs == inputs)
     }
 
+    @Test func `a run of code lengths that passes the last one is refused`() {
+        var writer = Reference.BitWriter()
+        writer.writeBit(1)
+        writer.writeBits(2, count: 2)
+        writer.writeBits(0, count: 5)
+        writer.writeBits(0, count: 5)
+        writer.writeBits(0, count: 4)
+        for length in [0, 0, 1, 1] as [UInt32] { writer.writeBits(length, count: 3) }
+        for extra in [127, 127] as [UInt32] {
+            writer.writeBit(1)
+            writer.writeBits(extra, count: 7)
+        }
+        #expect(throws: IETF.RFC.`1951`.Error.invalidLiteralLengthTree) {
+            try IETF.RFC.`1951`.decompress(writer.finish())
+        }
+    }
+
     @Test func `code lengths that ask for more words than there are are refused`() {
         func stream(_ literal: [Int], _ distance: [Int], runs: [Int]? = nil) -> [Byte] {
             var rng = Seeded(1)

@@ -129,6 +129,7 @@ extension Reference {
             } else if symbol == 18 {
                 all += [Int](repeating: 0, count: Int(try reader.readBits(7)) + 11)
             }
+            guard all.count <= hlit + hdist else { throw .invalidLiteralLengthTree }
         }
 
         let literal = Array(all.prefix(hlit))

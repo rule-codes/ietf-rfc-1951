@@ -35,7 +35,7 @@ extension IETF.RFC.`1951`.Trees.Reading {
         from reader: inout IETF.RFC.`1951`.BitReader
     ) throws(IETF.RFC.`1951`.Error) -> IETF.RFC.`1951`.Trees? {
         guard let table = try runTable(from: &reader) else { return nil }
-        lengths.reserveCapacity(literalCount + distanceCount + 138)
+        lengths.reserveCapacity(literalCount + distanceCount)
         while lengths.count < literalCount + distanceCount {
             guard try readRun(table, from: &reader) else { return nil }
         }
@@ -97,7 +97,9 @@ extension IETF.RFC.`1951`.Trees.Reading {
             (value, base, extraBits) = (UInt8(match.symbol), 1, 0)
         }
         guard let extra = next.take(extraBits) else { return false }
-        lengths.append(contentsOf: repeatElement(value, count: base + Int(extra)))
+        let count = base + Int(extra)
+        guard lengths.count + count <= literalCount + distanceCount else { throw .invalidLiteralLengthTree }
+        lengths.append(contentsOf: repeatElement(value, count: count))
         reader = next
         return true
     }
