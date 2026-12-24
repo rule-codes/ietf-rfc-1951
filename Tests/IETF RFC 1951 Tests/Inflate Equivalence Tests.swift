@@ -122,7 +122,7 @@ extension `Inflate Equivalence Tests` {
                         Corpus.dynamicBlock(
                             tokens,
                             literalLengths: Corpus.completeLengths(
-                                count: Int.random(in: 286...288, using: &rng),
+                                count: 286,
                                 maxLength: Int.random(in: 9...15, using: &rng),
                                 using: &rng
                             ),

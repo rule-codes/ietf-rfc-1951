@@ -45,6 +45,21 @@ extension Reference.BitReader {
         return result
     }
 
+    mutating func readNumber(
+        from base: Int,
+        extraBits: Int,
+        atMost largest: Int,
+        orThrow refusal: IETF.RFC.`1951`.Error
+    ) throws(IETF.RFC.`1951`.Error) -> Int {
+        var number = base
+        guard number <= largest else { throw refusal }
+        for bit in 0..<extraBits {
+            number += Int(try readBit()) << bit
+            guard number <= largest else { throw refusal }
+        }
+        return number
+    }
+
     mutating func alignToByte() {
         bitsRemaining = 0
     }

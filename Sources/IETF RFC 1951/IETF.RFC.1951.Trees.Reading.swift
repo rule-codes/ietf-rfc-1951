@@ -18,13 +18,20 @@ extension IETF.RFC.`1951`.Trees {
         private var runLengths: [UInt8] = []
         private var runTable: Huffman.Table?
         private var lengths: [UInt8] = []
+        private var runRoom: IETF.RFC.`1951`.Trees.Room
+        private var literalRoom: IETF.RFC.`1951`.Trees.Room
+        private var distanceRoom: IETF.RFC.`1951`.Trees.Room
 
-        init?(from reader: inout IETF.RFC.`1951`.BitReader) {
+        init?(from reader: inout IETF.RFC.`1951`.BitReader) throws(IETF.RFC.`1951`.Error) {
             reader.refill()
+            guard reader.known(5) <= 286 - 257 else { throw .invalidLiteralLengthTree }
             guard let counts = reader.take(14) else { return nil }
             literalCount = Int(counts & 31) + 257
             distanceCount = Int(counts >> 5 & 31) + 1
             runCount = Int(counts >> 10) + 4
+            runRoom = IETF.RFC.`1951`.Trees.Room(unread: runCount)
+            literalRoom = IETF.RFC.`1951`.Trees.Room(unread: literalCount)
+            distanceRoom = IETF.RFC.`1951`.Trees.Room(unread: distanceCount)
         }
     }
 }
@@ -39,14 +46,13 @@ extension IETF.RFC.`1951`.Trees.Reading {
         while lengths.count < literalCount + distanceCount {
             guard try readRun(table, from: &reader) else { return nil }
         }
-        let distances = Array(lengths.dropFirst(literalCount).prefix(distanceCount))
         return IETF.RFC.`1951`.Trees(
             literalLength: IETF.RFC.`1951`.HuffmanTree(
                 try Self.code(Array(lengths.prefix(literalCount)), orThrow: .invalidLiteralLengthTree),
                 payload: IETF.RFC.`1951`.literalLengthPayload
             ),
             distance: IETF.RFC.`1951`.HuffmanTree(
-                try Self.code(distances.contains { $0 > 0 } ? distances : [1], orThrow: .invalidDistanceTree),
+                try Self.code(Array(lengths.dropFirst(literalCount)), orThrow: .invalidDistanceTree),
                 payload: IETF.RFC.`1951`.distancePayload
             )
         )
@@ -60,6 +66,8 @@ extension IETF.RFC.`1951`.Trees.Reading {
             reader.refill()
             guard let length = reader.take(3) else { return nil }
             runLengths.append(UInt8(length))
+            runRoom.take(UInt8(length))
+            guard runRoom.canBeFilled else { throw .invalidCodeLengthCodes }
         }
         var ordered = [UInt8](repeating: 0, count: IETF.RFC.`1951`.codeLengthOrder.count)
         for (symbol, length) in zip(IETF.RFC.`1951`.codeLengthOrder, runLengths) { ordered[symbol] = length }
@@ -73,10 +81,7 @@ extension IETF.RFC.`1951`.Trees.Reading {
         from reader: inout IETF.RFC.`1951`.BitReader
     ) throws(IETF.RFC.`1951`.Error) -> Bool {
         reader.refill()
-        guard let match = table[UInt32(truncatingIfNeeded: reader.buffer)] else {
-            guard reader.available < 15 else { throw .invalidHuffmanCode }
-            return false
-        }
+        guard let match = table[UInt32(truncatingIfNeeded: reader.buffer)] else { throw .invalidHuffmanCode }
         var next = reader
         guard next.take(Int(match.length)) != nil else { return false }
         let value: UInt8
@@ -96,12 +101,27 @@ extension IETF.RFC.`1951`.Trees.Reading {
         default:
             (value, base, extraBits) = (UInt8(match.symbol), 1, 0)
         }
-        guard let extra = next.take(extraBits) else { return false }
-        let count = base + Int(extra)
+        let count = base + Int(next.known(extraBits))
         guard lengths.count + count <= literalCount + distanceCount else { throw .invalidLiteralLengthTree }
-        lengths.append(contentsOf: repeatElement(value, count: count))
+        guard next.take(extraBits) != nil else { return false }
+        for _ in 0..<count { try append(value) }
         reader = next
         return true
+    }
+
+    private mutating func append(_ length: UInt8) throws(IETF.RFC.`1951`.Error) {
+        lengths.append(length)
+        if lengths.count <= literalCount {
+            literalRoom.take(length)
+            guard lengths.count <= 256 || lengths[256] > 0, literalRoom.canBeFilled || literalRoom.isOneBit else {
+                throw .invalidLiteralLengthTree
+            }
+        } else {
+            distanceRoom.take(length)
+            guard distanceRoom.canBeFilled || distanceRoom.isOneBit || distanceRoom.isUnused else {
+                throw .invalidDistanceTree
+            }
+        }
     }
 
     private static func code(

@@ -69,7 +69,7 @@ extension IETF.RFC.`1951`.HuffmanTree {
         }
         let length = Int((entry >> 16) & 31)
         guard UInt(bitPattern: length &- 1) < UInt(bitPattern: reader.available) else {
-            guard length != 0 || reader.available < 15 else { throw .invalidHuffmanCode }
+            guard length != 0 else { throw .invalidHuffmanCode }
             return nil
         }
         reader.consume(length)

@@ -102,8 +102,12 @@ extension IETF.RFC.`1951`.Decompressor {
             }
             return true
 
-        case .lengths(let known):
-            guard var reading = known ?? IETF.RFC.`1951`.Trees.Reading(from: &reader) else { return false }
+        case .lengths(nil):
+            guard let reading = try IETF.RFC.`1951`.Trees.Reading(from: &reader) else { return false }
+            step = .lengths(reading)
+            return true
+
+        case .lengths(var reading?):
             step = .lengths(nil)
             guard let trees = try reading.trees(from: &reader) else {
                 step = .lengths(reading)
@@ -137,8 +141,10 @@ extension IETF.RFC.`1951`.Decompressor {
         switch IETF.RFC.`1951`.BlockType(rawValue: UInt8(type)) {
         case .stored:
             next.alignToByte()
-            guard let count = next.take(16), let check = next.take(16) else { return false }
-            guard count == check ^ 0xFFFF else { throw .invalidStoredBlockLength }
+            guard let count = next.take(16) else { return false }
+            let read = min(next.available, 16)
+            guard next.known(read) == ~count & (1 << UInt32(read) - 1) else { throw .invalidStoredBlockLength }
+            guard next.take(16) != nil else { return false }
             next.rewind()
             step = .stored(Int(count))
 

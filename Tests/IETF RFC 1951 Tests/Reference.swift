@@ -29,9 +29,10 @@ extension Reference {
         case 0:
             reader.alignToByte()
             let len = try reader.readUInt16LE()
-            let nlen = try reader.readUInt16LE()
-            guard len == ~nlen else {
-                throw .invalidStoredBlockLength
+            for shift in [0, 8] as [UInt16] {
+                guard try reader.readBytes(1)[0].underlying == UInt8(truncatingIfNeeded: ~len >> shift) else {
+                    throw .invalidStoredBlockLength
+                }
             }
             for _ in 0..<len {
                 output.append(contentsOf: try reader.readBytes(1))
@@ -80,6 +81,8 @@ extension Reference {
                 guard index < IETF.RFC.`1951`.lengthBase.count else {
                     throw .invalidLengthCode(symbol)
                 }
+                guard output.count > origin else { throw .distanceTooFar }
+                guard !distanceTree.isEmpty else { throw .invalidHuffmanCode }
                 let length =
                     IETF.RFC.`1951`.lengthBase[index]
                     + Int(try reader.readBits(IETF.RFC.`1951`.lengthExtraBits[index]))
@@ -87,12 +90,12 @@ extension Reference {
                 guard code < IETF.RFC.`1951`.distanceBase.count else {
                     throw .invalidDistanceCode(code)
                 }
-                let distance =
-                    IETF.RFC.`1951`.distanceBase[code]
-                    + Int(try reader.readBits(IETF.RFC.`1951`.distanceExtraBits[code]))
-                guard distance <= output.count - origin else {
-                    throw .distanceTooFar
-                }
+                let distance = try reader.readNumber(
+                    from: IETF.RFC.`1951`.distanceBase[code],
+                    extraBits: IETF.RFC.`1951`.distanceExtraBits[code],
+                    atMost: output.count - origin,
+                    orThrow: .distanceTooFar
+                )
                 let start = output.count - distance
                 for i in (0..<length) {
                     output.append(output[start + i % distance])
@@ -105,38 +108,74 @@ extension Reference {
         from reader: inout BitReader
     ) throws(IETF.RFC.`1951`.Error) -> (Tree, Tree) {
         let hlit = Int(try reader.readBits(5)) + 257
+        guard hlit <= 286 else { throw .invalidLiteralLengthTree }
         let hdist = Int(try reader.readBits(5)) + 1
         let hclen = Int(try reader.readBits(4)) + 4
 
         var codeLengthLengths = [Int](repeating: 0, count: 19)
         for i in 0..<hclen {
             codeLengthLengths[IETF.RFC.`1951`.codeLengthOrder[i]] = Int(try reader.readBits(3))
+            guard canBeCompleted(codeLengthLengths, unread: hclen - 1 - i) else { throw .invalidCodeLengthCodes }
         }
         let codeLengthTree = try Tree(lengths: codeLengthLengths, refusal: .invalidCodeLengthCodes)
 
         var all = [Int]()
         while all.count < hlit + hdist {
             let symbol = try codeLengthTree.decode(from: &reader)
-            if symbol < 16 {
-                all.append(symbol)
-            } else if symbol == 16 {
-                guard let last = all.last else {
-                    throw .invalidLiteralLengthTree
+            if symbol == 16, all.isEmpty { throw .invalidLiteralLengthTree }
+            let (value, base, extraBits) =
+                switch symbol {
+                case 16: (all.last ?? 0, 3, 2)
+                case 17: (0, 3, 3)
+                case 18: (0, 11, 7)
+                default: (symbol, 1, 0)
                 }
-                all += [Int](repeating: last, count: Int(try reader.readBits(2)) + 3)
-            } else if symbol == 17 {
-                all += [Int](repeating: 0, count: Int(try reader.readBits(3)) + 3)
-            } else if symbol == 18 {
-                all += [Int](repeating: 0, count: Int(try reader.readBits(7)) + 11)
+            let count = try reader.readNumber(
+                from: base,
+                extraBits: extraBits,
+                atMost: hlit + hdist - all.count,
+                orThrow: .invalidLiteralLengthTree
+            )
+            for _ in 0..<count {
+                all.append(value)
+                try check(all, literalCount: hlit, distanceCount: hdist)
             }
-            guard all.count <= hlit + hdist else { throw .invalidLiteralLengthTree }
         }
 
         let literal = Array(all.prefix(hlit))
         let distance = Array(all.dropFirst(hlit).prefix(hdist))
         return (
             try Tree(lengths: literal, refusal: .invalidLiteralLengthTree),
-            try Tree(lengths: distance.allSatisfy { $0 == 0 } ? [1] : distance, refusal: .invalidDistanceTree)
+            try Tree(lengths: distance, refusal: .invalidDistanceTree)
         )
+    }
+
+    private static func check(
+        _ lengths: [Int],
+        literalCount: Int,
+        distanceCount: Int
+    ) throws(IETF.RFC.`1951`.Error) {
+        let isLiteral = lengths.count <= literalCount
+        let code = isLiteral ? lengths[...] : lengths[literalCount...]
+        let unread = (isLiteral ? literalCount : distanceCount) - code.count
+        let used = code.filter { $0 > 0 }
+        let isOneBit = unread == 0 && used == [1]
+        let isUnused = !isLiteral && unread == 0 && used.isEmpty
+        let endsBlocks = lengths.count <= 256 || lengths[256] > 0
+        guard endsBlocks, isOneBit || isUnused || canBeCompleted(used, unread: unread) else {
+            throw isLiteral ? .invalidLiteralLengthTree : .invalidDistanceTree
+        }
+    }
+
+    private static func canBeCompleted(_ lengths: [Int], unread: Int) -> Bool {
+        var free = 1 << 15
+        for length in lengths where length > 0 { free -= 1 << (15 - length) }
+        guard free >= 0 else { return false }
+        var needed = 0
+        while free > 0 {
+            needed += free % 2
+            free /= 2
+        }
+        return needed <= unread
     }
 }

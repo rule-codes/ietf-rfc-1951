@@ -5,11 +5,15 @@ extension Reference {
     struct Tree {
         private var fastLookup: [(symbol: Int, length: Int)]
         private var long: [(symbol: Int, code: Int, length: Int)] = []
+        private let used: Int
+
+        var isEmpty: Bool { used == 0 }
 
         init(lengths: [Int], refusal: IETF.RFC.`1951`.Error) throws(IETF.RFC.`1951`.Error) {
             guard lengths.reduce(0, { $0 + ($1 > 0 ? 1 << (15 - $1) : 0) }) <= 1 << 15 else {
                 throw refusal
             }
+            used = lengths.count { $0 > 0 }
             var blCount = [Int](repeating: 0, count: 16)
             for len in lengths where len > 0 {
                 blCount[len] += 1
@@ -59,6 +63,7 @@ extension Reference.Tree {
             if entry.length > 0 && entry.length == bitsRead {
                 return entry.symbol
             }
+            if used == 1 { throw .invalidHuffmanCode }
         }
         if bitsRead > 0 {
             let entry = fastLookup[bits & 511]

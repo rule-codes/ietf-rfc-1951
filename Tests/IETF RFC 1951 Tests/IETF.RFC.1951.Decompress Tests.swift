@@ -61,7 +61,7 @@ import Testing
             )
             return writer.finish()
         }
-        let good = [Int](repeating: 9, count: 257)
+        let good = [Int](repeating: 8, count: 255) + [9, 9]
         #expect(throws: IETF.RFC.`1951`.Error.invalidLiteralLengthTree) {
             try IETF.RFC.`1951`.decompress(stream([1, 1, 1] + good.dropFirst(3), [1]))
         }

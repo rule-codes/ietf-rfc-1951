@@ -52,10 +52,12 @@ extension IETF.RFC.`1951`.Trees {
                 return .endOfBlock
 
             case RFC.kindLengthOrDistance:
+                guard out.count > 0 else { throw .distanceTooFar }
                 bits.refill()
                 guard let lengthExtra = bits.take(Int((entry >> RFC.extraShift) & 15)),
                     let distanceEntry = try unsafe RFC.HuffmanTree.decode(distance, from: &bits)
                 else {
+                    guard unsafe distance[0] != 0 else { throw .invalidHuffmanCode }
                     bits = start
                     bits.refill()
                     return .endOfInput
@@ -63,7 +65,11 @@ extension IETF.RFC.`1951`.Trees {
                 guard distanceEntry >> RFC.kindShift == RFC.kindLengthOrDistance else {
                     throw .invalidDistanceCode(Int(distanceEntry & 0xFFFF))
                 }
-                guard let distanceExtra = bits.take(Int((distanceEntry >> RFC.extraShift) & 15)) else {
+                let extraBits = Int((distanceEntry >> RFC.extraShift) & 15)
+                guard let distanceExtra = bits.take(extraBits) else {
+                    guard Int(distanceEntry & 0xFFFF) + Int(bits.known(extraBits)) <= out.count else {
+                        throw .distanceTooFar
+                    }
                     bits = start
                     bits.refill()
                     return .endOfInput

@@ -52,6 +52,10 @@ extension IETF.RFC.`1951`.BitReader {
         return value
     }
 
+    func known(_ count: Int) -> UInt32 {
+        UInt32(truncatingIfNeeded: buffer & ((1 << UInt64(count)) - 1))
+    }
+
     mutating func alignToByte() {
         consume(available & 7)
     }
