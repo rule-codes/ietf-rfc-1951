@@ -10,10 +10,10 @@
 
         @Test
         func `compress and decompress`() {
-            Self.record("IETF.RFC.`1951`.compress(_:level:window:)", expected: 93) {
+            Self.record("IETF.RFC.`1951`.compress(_:level:window:)", expected: 9) {
                 Benchmark.consume(IETF.RFC.`1951`.compress(Self.text, level: .fast))
             }
-            Self.record("IETF.RFC.`1951`.compress(_:into:level:window:)", expected: 93) {
+            Self.record("IETF.RFC.`1951`.compress(_:into:level:window:)", expected: 9) {
                 var output: [Byte] = []
                 IETF.RFC.`1951`.compress(Self.text, into: &output, level: .fast)
                 Benchmark.consume(output)
@@ -44,14 +44,14 @@
                 compressor.update(Self.text, into: &output)
                 Benchmark.consume(output)
             }
-            Self.record("IETF.RFC.`1951`.Compressor.flush(into:)", expected: 95) {
+            Self.record("IETF.RFC.`1951`.Compressor.flush(into:)", expected: 11) {
                 var compressor = IETF.RFC.`1951`.Compressor(level: .fast)
                 var output: [Byte] = []
                 compressor.update(Self.text, into: &output)
                 compressor.flush(into: &output)
                 Benchmark.consume(output)
             }
-            Self.record("IETF.RFC.`1951`.Compressor.finish(into:)", expected: 93) {
+            Self.record("IETF.RFC.`1951`.Compressor.finish(into:)", expected: 9) {
                 var compressor = IETF.RFC.`1951`.Compressor(level: .fast)
                 var output: [Byte] = []
                 compressor.update(Self.text, into: &output)

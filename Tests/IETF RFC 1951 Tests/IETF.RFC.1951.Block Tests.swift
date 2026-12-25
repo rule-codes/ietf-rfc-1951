@@ -41,6 +41,34 @@ import Testing
         }
     }
 
+    @Test func `codes of its own are left out only where they take more bits than the fixed ones`() {
+        var rng = Seeded(6)
+        var omitted = 0
+        for round in 0..<3000 {
+            let alphabet = Int.random(in: 1...12, using: &rng)
+            let step = Int.random(in: 1...20, using: &rng)
+            var literals = [UInt64](repeating: 0, count: 286)
+            var distances = [UInt64](repeating: 0, count: 30)
+            for _ in 0..<Int.random(in: 1...120, using: &rng) {
+                literals[Int.random(in: 0..<alphabet, using: &rng) * step] += 1
+                if round % 2 == 0 {
+                    literals[Int.random(in: 257...285, using: &rng)] += 1
+                    distances[Int.random(in: distances.indices, using: &rng)] += 1
+                }
+            }
+            literals[256] = 1
+            let counts = IETF.RFC.`1951`.Counts(literals: literals, distances: distances, bytes: 1 << 20)
+            guard counts.codes == nil else { continue }
+            omitted += 1
+            let codes = IETF.RFC.`1951`.DynamicCodes(literals: literals, distances: distances)
+            let own = codes.size + codes.literals.cost(literals) + codes.distances.cost(distances)
+            let fixed =
+                IETF.RFC.`1951`.fixedLiteralBook.cost(literals) + IETF.RFC.`1951`.fixedDistanceBook.cost(distances)
+            #expect(own > fixed)
+        }
+        #expect(omitted > 100)
+    }
+
     @Test func `stored data over 65,535 bytes takes several blocks`() throws {
         let input = Corpus.random(65_536)
         let stream = IETF.RFC.`1951`.compress(input, level: .none)

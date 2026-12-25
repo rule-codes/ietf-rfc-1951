@@ -41,11 +41,11 @@ extension IETF.RFC.`1951`.Block {
 
     func write(_ input: [Byte], isFinal: Bool, into writer: inout IETF.RFC.`1951`.BitWriter) {
         let smallest = counts.size(phase: writer.phase)
-        if smallest == counts.dynamicSize {
+        if let codes = counts.codes, smallest == counts.dynamicSize {
             writer.writeBit(isFinal ? 1 : 0)
             writer.writeBits(2, count: 2)
-            counts.codes.write(into: &writer)
-            IETF.RFC.`1951`.encode(tokens, counts.codes.literals, counts.codes.distances, into: &writer)
+            codes.write(into: &writer)
+            IETF.RFC.`1951`.encode(tokens, codes.literals, codes.distances, into: &writer)
         } else if smallest == counts.fixedSize {
             IETF.RFC.`1951`.encodeFixedHuffmanBlock(tokens: tokens, isFinal: isFinal, into: &writer)
         } else {
