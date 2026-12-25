@@ -41,6 +41,7 @@ extension IETF.RFC.`1951`.Block {
 
     func write(_ input: [Byte], isFinal: Bool, into writer: inout IETF.RFC.`1951`.BitWriter) {
         let smallest = counts.size(phase: writer.phase)
+        writer.reserve(smallest / 8 + 8)
         if let codes = counts.codes, smallest == counts.dynamicSize {
             writer.writeBit(isFinal ? 1 : 0)
             writer.writeBits(2, count: 2)

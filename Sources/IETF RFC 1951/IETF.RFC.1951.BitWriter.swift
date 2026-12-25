@@ -18,6 +18,10 @@ extension IETF.RFC.`1951`.BitWriter {
 
     var phase: Int { bitCount & 7 }
 
+    mutating func reserve(_ count: Int) {
+        buffer.reserveCapacity(buffer.count + count)
+    }
+
     mutating func writeBit(_ bit: UInt8) {
         writeBits(UInt32(bit & 1), count: 1)
     }

@@ -12,6 +12,7 @@ extension IETF.RFC.`1951`.LengthRun {
 
     static func runs(of lengths: [UInt8]) -> [Self] {
         var runs: [Self] = []
+        runs.reserveCapacity(lengths.count)
         var rest = lengths[...]
         while let value = rest.first {
             var count = rest.prefix { $0 == value }.count

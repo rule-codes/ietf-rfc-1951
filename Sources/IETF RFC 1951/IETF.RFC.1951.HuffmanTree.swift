@@ -8,7 +8,7 @@ extension IETF.RFC.`1951` {
 
         init(_ code: Huffman.Code, payload: (Int) -> UInt32) {
             table = [UInt32](repeating: 0, count: 1 << Self.primaryBits)
-            fill(code.symbols.compactMap { symbol in code[symbol].map { (Int(symbol), $0) } }, payload: payload)
+            fill(code, payload: payload)
         }
     }
 }
@@ -19,25 +19,28 @@ extension IETF.RFC.`1951`.HuffmanTree {
 
     static let link: UInt32 = 1 << 31
 
-    private mutating func fill(
-        _ words: [(symbol: Int, word: Huffman.Word)],
-        payload: (Int) -> UInt32
-    ) {
+    private mutating func fill(_ code: Huffman.Code, payload: (Int) -> UInt32) {
         let primaryMask = (1 << Self.primaryBits) - 1
 
-        var subtableBits = [Int](repeating: 0, count: 1 << Self.primaryBits)
-        for (_, word) in words where word.length > Self.primaryBits {
-            let prefix = Int(word.reversed) & primaryMask
-            subtableBits[prefix] = max(subtableBits[prefix], Int(word.length) - Self.primaryBits)
-        }
-        for (prefix, bits) in subtableBits.enumerated() where bits > 0 {
-            table[prefix] = Self.link | UInt32(bits) << 16 | UInt32(table.count)
-            table.append(contentsOf: repeatElement(0, count: 1 << bits))
+        let longest = code.symbols.last.flatMap { code[$0] }.map { Int($0.length) } ?? 0
+        if longest > Self.primaryBits {
+            var subtableBits = [Int](repeating: 0, count: 1 << Self.primaryBits)
+            for symbol in code.symbols {
+                guard let word = code[symbol], word.length > Self.primaryBits else { continue }
+                let prefix = Int(word.reversed) & primaryMask
+                subtableBits[prefix] = max(subtableBits[prefix], Int(word.length) - Self.primaryBits)
+            }
+            table.reserveCapacity(subtableBits.reduce(table.count) { $1 > 0 ? $0 + (1 << $1) : $0 })
+            for (prefix, bits) in subtableBits.enumerated() where bits > 0 {
+                table[prefix] = Self.link | UInt32(bits) << 16 | UInt32(table.count)
+                table.append(contentsOf: repeatElement(0, count: 1 << bits))
+            }
         }
 
-        for (symbol, word) in words {
+        for symbol in code.symbols {
+            guard let word = code[symbol] else { continue }
             let length = Int(word.length)
-            let entry = payload(symbol) | UInt32(length) << 16
+            let entry = payload(Int(symbol)) | UInt32(length) << 16
             let reversed = Int(word.reversed)
             if length <= Self.primaryBits {
                 for index in stride(from: reversed, to: 1 << Self.primaryBits, by: 1 << length) {
