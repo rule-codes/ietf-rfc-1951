@@ -36,8 +36,8 @@ extension IETF.RFC.`1951`.Counts {
                 literals[Int(byte.underlying)] += 1
 
             case .reference(let length, let distance):
-                literals[IETF.RFC.`1951`.encodeLengthCode(length).code] += 1
-                distances[IETF.RFC.`1951`.encodeDistanceCode(distance).code] += 1
+                literals[IETF.RFC.`1951`.lengthCode(length)] += 1
+                distances[IETF.RFC.`1951`.distanceCode(distance)] += 1
             }
         }
         literals[256] = 1

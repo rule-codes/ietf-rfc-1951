@@ -21,6 +21,10 @@ extension IETF.RFC.`1951`.Codebook {
     }
 
     func cost(_ frequencies: [UInt64]) -> Int {
-        zip(frequencies, words).reduce(0) { $0 + Int($1.0) * Int($1.1 >> 16) }
+        var total = 0
+        for index in 0..<min(frequencies.count, words.count) {
+            total += Int(frequencies[index]) * Int(words[index] >> 16)
+        }
+        return total
     }
 }

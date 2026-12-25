@@ -40,7 +40,8 @@ extension IETF.RFC.`1951`.Decompressor {
     }
 
     public var isFinished: Bool {
-        status == .finished
+        guard case .ended = step else { return false }
+        return !isPaused && !inflated.hasPending
     }
 
     public var status: Status {
@@ -49,6 +50,7 @@ extension IETF.RFC.`1951`.Decompressor {
         return .needsInput
     }
 
+    @specialized(where Input == UnsafeBufferPointer<Byte>, Output == [Byte])
     @discardableResult
     public mutating func update<Input, Output>(
         _ input: Input,
@@ -63,6 +65,7 @@ extension IETF.RFC.`1951`.Decompressor {
         try update(input, into: &output, maximum: .max)
     }
 
+    @specialized(where Input == UnsafeBufferPointer<Byte>, Output == [Byte])
     @discardableResult
     public mutating func update<Input, Output>(
         _ input: Input,

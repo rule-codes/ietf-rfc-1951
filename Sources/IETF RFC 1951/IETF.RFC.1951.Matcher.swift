@@ -4,8 +4,8 @@ extension IETF.RFC.`1951` {
 
     struct Matcher {
 
-        private var head: [UInt32] = []
-        private var previous: [UInt32] = []
+        private var chains: [UInt32] = []
+        private var heads = 0
         private var origin: UInt32 = 0
         private var known: Chains.Match?
         private let window: Int
@@ -29,11 +29,15 @@ extension IETF.RFC.`1951`.Matcher {
     static let smallestFull = IETF.RFC.`1951`.Window.largest.size / 2 + 1
 
     mutating func start(count: Int, after known: Int, in input: [Byte]) {
-        guard head.isEmpty else { return }
+        guard chains.isEmpty else { return }
         var size = IETF.RFC.`1951`.Window.smallest.size
         while size < count, size < IETF.RFC.`1951`.Window.largest.size { size *= 2 }
-        head = [UInt32](repeating: 0, count: size)
-        previous = [UInt32](repeating: 0, count: min(size, window))
+        heads = size
+        let count = size + min(size, window)
+        chains = unsafe [UInt32](unsafeUninitializedCapacity: count) { buffer, initialized in
+            _ = unsafe UnsafeMutableRawBufferPointer(buffer).initializeMemory(as: UInt8.self, repeating: 0)
+            initialized = count
+        }
         guard known > 0 else { return }
         withChains(over: input) { $0.learn(0..<known) }
     }
@@ -58,13 +62,14 @@ extension IETF.RFC.`1951`.Matcher {
     }
 
     private mutating func withChains(over input: [Byte], _ body: (Chains) -> Void) {
+        let heads = heads
         input.withUnsafeBytes { bytes in
-            head.withUnsafeMutableBufferPointer { head in
-                previous.withUnsafeMutableBufferPointer { previous in
-                    unsafe body(
-                        Chains(bytes: bytes, head: head, previous: previous, origin: origin, window: window, effort: effort)
-                    )
-                }
+            chains.withUnsafeMutableBufferPointer { chains in
+                let head = unsafe UnsafeMutableBufferPointer(rebasing: chains[..<heads])
+                let previous = unsafe UnsafeMutableBufferPointer(rebasing: chains[heads...])
+                unsafe body(
+                    Chains(bytes: bytes, head: head, previous: previous, origin: origin, window: window, effort: effort)
+                )
             }
         }
     }

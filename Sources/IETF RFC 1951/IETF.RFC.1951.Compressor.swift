@@ -38,6 +38,7 @@ extension IETF.RFC.`1951`.Compressor {
 
     private static let piece = 1 << 16
 
+    @specialized(where Input == UnsafeBufferPointer<Byte>, Output == [Byte])
     public mutating func update<Input, Output>(_ input: Input, into output: inout Output)
     where
         Input: Swift::Collection,
@@ -55,6 +56,7 @@ extension IETF.RFC.`1951`.Compressor {
         }
     }
 
+    @specialized(where Output == [Byte])
     public mutating func flush<Output>(into output: inout Output)
     where Output: RangeReplaceableCollection, Output.Element == Byte {
         guard position < input.count || pending != nil else { return }
@@ -64,6 +66,7 @@ extension IETF.RFC.`1951`.Compressor {
         forget()
     }
 
+    @specialized(where Output == [Byte])
     public consuming func finish<Output>(into output: inout Output)
     where Output: RangeReplaceableCollection, Output.Element == Byte {
         encodeRest(count: input.count, isFinal: true)
