@@ -29,6 +29,7 @@ let package = Package(
             branch: "main"
         ),
         .package(url: "https://github.com/rule-codes/bit", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/huffman", branch: "main"),
     ],
     targets: [
@@ -46,6 +47,7 @@ let package = Package(
                 ),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Bit Pattern", package: "bit"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Huffman", package: "huffman"),
             ]
         ),

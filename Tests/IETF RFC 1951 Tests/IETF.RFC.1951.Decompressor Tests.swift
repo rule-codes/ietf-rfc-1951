@@ -130,3 +130,92 @@ import Testing
         try decompressor.finish()
     }
 }
+
+extension `IETF.RFC.1951.Decompressor Tests` {
+    private static func drained(
+        _ pieces: [ArraySlice<Byte>],
+        maximum: Cardinal
+    ) throws(IETF.RFC.`1951`.Error) -> [Byte] {
+        var decompressor = IETF.RFC.`1951`.Decompressor()
+        var output: [Byte] = []
+        for var piece in pieces {
+            repeat {
+                var handed: [Byte] = []
+                piece = piece[try decompressor.update(piece, into: &handed, maximum: maximum)...]
+                #expect(handed.count <= Int(clamping: maximum))
+                output += handed
+            } while decompressor.status == .outputWaiting
+            #expect(piece.isEmpty)
+        }
+        #expect(decompressor.status == .finished)
+        try decompressor.finish()
+        return output
+    }
+
+    @Test(arguments: IETF.RFC.`1951`.Level.allCases, [1, 3, 64] as [Cardinal])
+    func `a stream cut at every byte gives the same bytes under a bound`(
+        level: IETF.RFC.`1951`.Level,
+        maximum: Cardinal
+    ) throws {
+        for input in [Corpus.text(300), Corpus.runs(700), Corpus.random(100)] {
+            let stream = IETF.RFC.`1951`.compress(input, level: level)
+            for split in 0...stream.count {
+                #expect(try Self.drained([stream[..<split], stream[split...]], maximum: maximum) == input)
+            }
+        }
+    }
+
+    @Test(arguments: IETF.RFC.`1951`.Level.allCases, [1000, 40_000, 200_000] as [Cardinal])
+    func `larger streams in seeded pieces give the same bytes under a bound`(
+        level: IETF.RFC.`1951`.Level,
+        maximum: Cardinal
+    ) throws {
+        var rng = Seeded(73)
+        for input in [Corpus.text(300_000), Corpus.runs(700_000), Corpus.random(300_000)] {
+            let stream = IETF.RFC.`1951`.compress(input, level: level)
+            for largest in [40, 5000, 200_000] {
+                let pieces = Corpus.pieces(of: stream, upTo: largest, using: &rng)
+                #expect(try Self.drained(pieces, maximum: maximum) == input)
+            }
+        }
+    }
+
+    @Test func `bytes after the end are left over, also behind waiting output`() throws {
+        let input = Corpus.text(5_000)
+        let stream = IETF.RFC.`1951`.compress(input)
+        let more = stream + [Byte](repeating: Byte(0xFF), count: 20)
+        var decompressor = IETF.RFC.`1951`.Decompressor()
+        var output: [Byte] = []
+        var rest = more[...]
+        repeat {
+            rest = rest[try decompressor.update(rest, into: &output, maximum: 7)...]
+        } while decompressor.status == .outputWaiting
+        #expect(decompressor.status == .finished)
+        #expect(rest.startIndex == stream.count)
+        #expect(output == input)
+    }
+
+    @Test func `a body far larger than the bound is unpacked in the window and the bound`() throws {
+        var compressor = IETF.RFC.`1951`.Compressor()
+        var stream: [Byte] = []
+        let zeros = [Byte](repeating: Byte(0), count: 1 << 20)
+        for _ in 0..<64 { compressor.update(zeros, into: &stream) }
+        compressor.finish(into: &stream)
+
+        var decompressor = IETF.RFC.`1951`.Decompressor()
+        var handed: [Byte] = []
+        var rest = stream[...]
+        var total = 0
+        var held = 0
+        repeat {
+            handed.removeAll(keepingCapacity: true)
+            rest = rest[try decompressor.update(rest, into: &handed, maximum: 16_384)...]
+            total += handed.count
+            held = max(held, decompressor.inflated.bytes.count)
+            #expect(handed.count <= 16_384)
+        } while decompressor.status == .outputWaiting
+        try decompressor.finish()
+        #expect(total == 64 << 20)
+        #expect(held <= IETF.RFC.`1951`.Inflated.largest)
+    }
+}

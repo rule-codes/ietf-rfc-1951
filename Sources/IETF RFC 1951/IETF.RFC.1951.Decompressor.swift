@@ -1,4 +1,5 @@
 public import Byte
+public import Cardinal
 
 extension IETF.RFC.`1951` {
 
@@ -8,6 +9,7 @@ extension IETF.RFC.`1951` {
         private var held = BitReader.Held()
         private var step = Step.header
         private var isLast = false
+        private var isPaused = false
 
         public init(window: Window = .largest) {
             inflated = Inflated(window: window)
@@ -38,7 +40,13 @@ extension IETF.RFC.`1951`.Decompressor {
     }
 
     public var isFinished: Bool {
-        if case .ended = step { true } else { false }
+        status == .finished
+    }
+
+    public var status: Status {
+        if isPaused || inflated.hasPending { return .outputWaiting }
+        if case .ended = step { return .finished }
+        return .needsInput
     }
 
     @discardableResult
@@ -52,8 +60,23 @@ extension IETF.RFC.`1951`.Decompressor {
         Output: RangeReplaceableCollection,
         Output.Element == Byte
     {
+        try update(input, into: &output, maximum: .max)
+    }
+
+    @discardableResult
+    public mutating func update<Input, Output>(
+        _ input: Input,
+        into output: inout Output,
+        maximum: Cardinal
+    ) throws(IETF.RFC.`1951`.Error) -> Input.Index
+    where
+        Input: Swift::Collection,
+        Input.Element == Byte,
+        Output: RangeReplaceableCollection,
+        Output.Element == Byte
+    {
         let used = unsafe IETF.RFC.`1951`.withBytes(of: input) { bytes in
-            unsafe read(UnsafeRawBufferPointer(bytes), into: &output)
+            unsafe read(UnsafeRawBufferPointer(bytes), into: &output, maximum: Int(clamping: maximum))
         }
         if case .failed(let error) = step { throw error }
         return input.index(input.startIndex, offsetBy: used)
@@ -69,38 +92,44 @@ extension IETF.RFC.`1951`.Decompressor {
 
     private mutating func read<Output: RangeReplaceableCollection>(
         _ bytes: UnsafeRawBufferPointer,
-        into output: inout Output
+        into output: inout Output,
+        maximum: Int
     ) -> Int where Output.Element == Byte {
+        var room = maximum - inflated.give(to: &output, maximum: maximum)
+        isPaused = inflated.hasPending
+        guard !isPaused else { return 0 }
         inflated.open(capacity: 4 * bytes.count)
         var reader = unsafe IETF.RFC.`1951`.BitReader(bytes, held: held)
         do throws(IETF.RFC.`1951`.Error) {
-            while try advance(&reader, into: &output) {}
+            while try advance(&reader, into: &output, room: &room) {}
         } catch {
             step = .failed(error)
         }
+        room -= inflated.give(to: &output, maximum: room)
+        if isPaused || inflated.hasPending {
+            reader.giveBack()
+        }
         held = reader.held
-        inflated.give(to: &output)
         return reader.position
     }
 
     private mutating func advance<Output: RangeReplaceableCollection>(
         _ reader: inout IETF.RFC.`1951`.BitReader,
-        into output: inout Output
+        into output: inout Output,
+        room: inout Int
     ) throws(IETF.RFC.`1951`.Error) -> Bool where Output.Element == Byte {
         switch step {
         case .header:
             return try readHeader(&reader)
 
         case .stored(let count):
-            let copied = inflated.withTail { reader.copy(maximum: count, into: &$0) }
-            if copied == count {
+            let copied = inflated.withTail(maximum: room) { reader.copy(maximum: count, into: &$0) }
+            guard copied < count else {
                 endBlock(&reader)
-            } else {
-                step = .stored(count - copied)
-                guard inflated.isFull else { return false }
-                inflated.makeRoom(givingTo: &output)
+                return true
             }
-            return true
+            step = .stored(count - copied)
+            return proceed(into: &output, room: &room)
 
         case .lengths(nil):
             guard let reading = try IETF.RFC.`1951`.Trees.Reading(from: &reader) else { return false }
@@ -117,19 +146,32 @@ extension IETF.RFC.`1951`.Decompressor {
             return true
 
         case .symbols(let trees):
-            let pause = try inflated.withTail { tail throws(IETF.RFC.`1951`.Error) in
+            let pause = try inflated.withTail(maximum: room) { tail throws(IETF.RFC.`1951`.Error) in
                 try trees.decode(from: &reader, into: &tail)
             }
             switch pause {
             case .endOfInput: return false
             case .endOfBlock: endBlock(&reader)
-            case .noRoom: inflated.makeRoom(givingTo: &output)
+            case .noRoom: return proceed(into: &output, room: &room)
             }
             return true
 
         case .ended, .failed:
             return false
         }
+    }
+
+    private mutating func proceed<Output: RangeReplaceableCollection>(
+        into output: inout Output,
+        room: inout Int
+    ) -> Bool where Output.Element == Byte {
+        if inflated.isReached(maximum: room) {
+            isPaused = true
+            return false
+        }
+        guard inflated.isFull else { return false }
+        room -= inflated.makeRoom(givingTo: &output, maximum: room)
+        return true
     }
 
     private mutating func readHeader(

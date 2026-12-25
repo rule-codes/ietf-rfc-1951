@@ -60,6 +60,13 @@ extension IETF.RFC.`1951`.BitReader {
         consume(available & 7)
     }
 
+    mutating func giveBack() {
+        let whole = min(available >> 3, position)
+        position &-= whole
+        held.available &-= whole &<< 3
+        held.buffer &= (1 &<< UInt64(available)) &- 1
+    }
+
     mutating func rewind() {
         alignToByte()
         position &-= available &>> 3
