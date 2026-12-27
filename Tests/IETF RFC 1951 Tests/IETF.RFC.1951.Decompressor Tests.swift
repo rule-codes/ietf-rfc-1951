@@ -182,14 +182,16 @@ extension `IETF.RFC.1951.Decompressor Tests` {
 
     @Test(arguments: [1, 1000, 40_000, 200_000] as [Cardinal])
     func `an update gives all of its bound while more output waits`(maximum: Cardinal) throws {
-        let stream = IETF.RFC.`1951`.compress(Corpus.text(300_000))
-        var decompressor = IETF.RFC.`1951`.Decompressor()
-        var rest = stream[...]
-        for _ in 0..<5 {
-            var handed: [Byte] = []
-            rest = rest[try decompressor.update(rest, into: &handed, maximum: maximum)...]
-            guard decompressor.status == .outputWaiting else { break }
-            #expect(handed.count == Int(clamping: maximum))
+        for input in [Corpus.text(300_000), [Byte](repeating: Byte(0), count: 1 << 20)] {
+            let stream = IETF.RFC.`1951`.compress(input)
+            var decompressor = IETF.RFC.`1951`.Decompressor()
+            var rest = stream[...]
+            for _ in 0..<5 {
+                var handed: [Byte] = []
+                rest = rest[try decompressor.update(rest, into: &handed, maximum: maximum)...]
+                guard decompressor.status == .outputWaiting else { break }
+                #expect(handed.count == Int(clamping: maximum))
+            }
         }
     }
 

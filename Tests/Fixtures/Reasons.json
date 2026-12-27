@@ -621,5 +621,47 @@
     "claim": "unreachable",
     "reason": "runTable(from:) and append(_:) throw as soon as Trees.Room shows that the lengths ask for more words than there are, before the lengths come here, and no length is above 15; the compiler asks for the catch, as the initializers can throw.",
     "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.BitReader.swift IETF.RFC.`1951`.BitReader.refill comparison",
+    "digest": "8bee5e41dcffd83a",
+    "claim": "unnoticeable",
+    "reason": "With exactly 56 bits held, both ways leave at least 56, and no step takes more than 48 at once: a length and a distance with their extra bits, 15 + 5 + 15 + 13. The change only moves the reading of one byte.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Compressor.swift IETF.RFC.`1951`.Compressor.encode comparison",
+    "digest": "41a9304f05e14157",
+    "claim": "unnoticeable",
+    "reason": "With exactly smallestFull bytes, Matcher.start(count:after:in:) makes tables of the largest size either way, and the tokens depend only on the bytes, as the lookahead holds back what later bytes could change. The change only moves work to the next call.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Compressor.swift IETF.RFC.`1951`.Compressor.forget comparison",
+    "digest": "9be48772776b68ab",
+    "claim": "unnoticeable",
+    "reason": "forget() only drops bytes that no match and no block needs, and moves every position with them. With exactly half to drop, the change only frees that memory one call later.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift IETF.RFC.`1951`.HuffmanTree.primaryBits result",
+    "digest": "4d55c939e43f7298",
+    "claim": "unnoticeable",
+    "reason": "primaryBits only divides the lookup over two tables: fill(_:payload:) and decode(_:from:) read the same value, and every word finds the same entry. The change only makes the lookup slower.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift IETF.RFC.`1951`.HuffmanTree.fill comparison",
+    "digest": "19597c649b13917d",
+    "claim": "unnoticeable",
+    "reason": "A word of exactly primaryBits asks for a second table of max(subtableBits[prefix], 0) bits, which leaves subtableBits as it is.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift IETF.RFC.`1951`.Matcher.Chains.find comparison",
+    "digest": "5603c4bcb099f1d8",
+    "claim": "unnoticeable",
+    "reason": "previous holds for each position one that was inserted before it, or a newer one that took its slot, so distance never equals reached; and distance is never 0, as a position is looked up before it is inserted.",
+    "writer": 10018
   }
 ]
