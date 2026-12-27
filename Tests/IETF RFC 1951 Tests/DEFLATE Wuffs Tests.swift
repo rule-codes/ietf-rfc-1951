@@ -1,8 +1,7 @@
 import Byte
 import Foundation
-import Testing
-
 import IETF_RFC_1951
+import Testing
 
 @Suite struct `DEFLATE Wuffs Tests` {
     private typealias Refusal = IETF.RFC.`1951`.Error
