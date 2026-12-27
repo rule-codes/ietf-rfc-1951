@@ -1,0 +1,625 @@
+[
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Alphabet.swift literalLengthPayload index",
+    "digest": "eb89383e9965bb78-4a8a15a0f9069ced",
+    "claim": "safe",
+    "reason": "The guard holds index below lengthBase.count, and lengthExtraBits is a constant with as many elements, 29; symbol is above 256 here, so index is at least 0.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Alphabet.swift distancePayload index",
+    "digest": "7954d5ea9c0241ad-6b62c3b80de8fbb5",
+    "claim": "safe",
+    "reason": "The guard holds index below distanceBase.count, and distanceExtraBits is a constant with as many elements, 30; index is made from a UInt16, so it is at least 0.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.BitReader.swift refill unseen",
+    "digest": "3d945559721f12e8-0281f547cea053f1",
+    "claim": "safe",
+    "reason": "The condition before it holds position + 8 at most bytes.count, and position is at least 0: it starts at 0, refill() and copy(maximum:into:) only add to it, and giveBack() takes off at most position.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.BitReader.swift refill index",
+    "digest": "4d25fbaa4eab2e74-0281f547cea053f1",
+    "claim": "safe",
+    "reason": "The condition of the loop holds position below bytes.count, and position is at least 0: it starts at 0, refill() and copy(maximum:into:) only add to it, and giveBack() takes off at most position.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.BitReader.swift copy index",
+    "digest": "ab215d7f0462db84-e33e751b01688e84",
+    "claim": "safe",
+    "reason": "taken is at most bytes.count - position and at least 0, and position is from 0 to bytes.count: refill() stops at bytes.count, and giveBack() takes off at most position.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.BitReader.swift copy range",
+    "digest": "c8061ba3aad6bfdd-e33e751b01688e84",
+    "claim": "safe",
+    "reason": "taken is the least of the count of a stored block, bytes.count - position and max(inflated.room, 0). Each is at least 0, as refill() stops at bytes.count, so the bounds do not cross.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Block.swift slide range",
+    "digest": "44028bde955dbf80-2312b44bc7723620",
+    "claim": "safe",
+    "reason": "Both bounds go down by the same count, so they keep their order.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Block.swift absorb range",
+    "digest": "7132ba8a3ae6dcad-a7d6dbc97b1e3fcc",
+    "claim": "safe",
+    "reason": "Compressor.endBlock() starts each block where the one before it ended, and hands the next one to the pending one, so next.range ends at or after the start of range.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Block.swift write index",
+    "digest": "89027d1ddbfe100d-fe0e2580a0105729",
+    "claim": "safe",
+    "reason": "Compressor.endBlock() makes range from start to position, which lie within input, and forget() removes at most the bytes before range and slides it by as many, so range stays within input.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Codes.swift encodeLengthCode index",
+    "digest": "63c623bf906e2afe-b71beae9a3af7a36",
+    "claim": "safe",
+    "reason": "lengthCodeIndex holds places in lengthBase, made by lastIndex in indices(in:for:), so index is from 0 to 28.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Codes.swift encodeLengthCode index",
+    "digest": "03e7344129ea16a9-b71beae9a3af7a36",
+    "claim": "safe",
+    "reason": "lengthCodeIndex holds places in lengthBase, made by lastIndex in indices(in:for:), and lengthExtraBits has as many elements, 29.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Codes.swift encodeDistanceCode index",
+    "digest": "dd407df30b75106b-ab8123f9de78d53e",
+    "claim": "safe",
+    "reason": "distanceCode(_:) gives 29 or a place in distanceBase, made by lastIndex in indices(in:for:), so index is from 0 to 29, and distanceBase has 30 elements.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Codes.swift encodeDistanceCode index",
+    "digest": "696d60507bf74f56-ab8123f9de78d53e",
+    "claim": "safe",
+    "reason": "distanceCode(_:) gives 29 or a place in distanceBase, made by lastIndex in indices(in:for:), so index is from 0 to 29, and distanceExtraBits has 30 elements.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Codes.swift lengthCode index",
+    "digest": "bae1a1d42eb229c0-9053941e9cb7e39e",
+    "claim": "safe",
+    "reason": "lengthCodeIndex has 259 elements, for 0 to 258. The lengths come from Matcher.Chains.find, which gives 3 to 258, and the distances are from 1 to its window, at most 32768.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Codes.swift distanceCode index",
+    "digest": "80f267c943fd0ee4-f6819da2d6b8f9f9",
+    "claim": "safe",
+    "reason": "The condition holds distance from 1 to 256, and distanceCodeIndex has 512 elements, so the place is from 0 to 255.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Codes.swift distanceCode index",
+    "digest": "963dd04bd30cab05-f6819da2d6b8f9f9",
+    "claim": "safe",
+    "reason": "The condition holds distance from 257 to 32768, so the place is from 258 to 511, and distanceCodeIndex has 512 elements.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Compressor.swift rest index",
+    "digest": "b3e29259c8a65183-6fd727a1b09e2081",
+    "claim": "safe",
+    "reason": "position is from 0 to input.count: it starts at the count of the known bytes, goes on to at most input.count in encode(), deflate(count:lookahead:) and encodeRest(count:isFinal:), and forget() takes the same count off it and off input.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Compressor.swift endBlock range",
+    "digest": "d42f9fb27937a8e3-1f60249b4d5f4e3b",
+    "claim": "safe",
+    "reason": "start is an earlier value of position, set by init and by this function, position only grows in between, and forget() takes the same count off both.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Compressor.swift forget precondition",
+    "digest": "674f2a4e7777eeff-ee5350aa39d2da8c",
+    "claim": "safe",
+    "reason": "first is at most position, which is at most input.count: the pending block and start lie at or before position, and position - window below it. The guard holds count above 0, and count is at most first.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Counts.swift init index",
+    "digest": "0e284055b0e874a0-12ea718e862c85be",
+    "claim": "safe",
+    "reason": "literals has 286 places and a byte is at most 255.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Counts.swift init index",
+    "digest": "04e41c158c6444e6-12ea718e862c85be",
+    "claim": "safe",
+    "reason": "literals has 286 places. The lengths come from Matcher.Chains.find, which gives 3 to 258, and the distances are from 1 to its window, at most 32768. So lengthCode(_:) gives 257 to 285.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Counts.swift init index",
+    "digest": "cfdbc5416efc77fe-12ea718e862c85be",
+    "claim": "safe",
+    "reason": "distances has 30 places, and distanceCode(_:) gives 0 to 29.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Counts.swift init index",
+    "digest": "65eb425755dd46fb-12ea718e862c85be",
+    "claim": "safe",
+    "reason": "literals has 286 places: init(_:bytes:) makes them, and joined(with:) pairs two such lists.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Counts.swift joined index",
+    "digest": "56e775323ce5cfd0-c7068869db76bc6c",
+    "claim": "safe",
+    "reason": "literals has 286 places: init(_:bytes:) makes them, and joined(with:) pairs two such lists.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Decompressor.swift update precondition",
+    "digest": "ac3f5d819d410509-d0e01043bad55f1c",
+    "claim": "safe",
+    "reason": "used is the position of the reader, which is at least 0: it starts at 0, refill() and copy(maximum:into:) only add to it, and giveBack() takes off at most position.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.DynamicCodes.swift init index",
+    "digest": "3eb709966bc632dc-6a30e4253222838b",
+    "claim": "safe",
+    "reason": "LengthRun.runs(of:) makes the symbols 16, 17 and 18 and the lengths themselves, which are at most 15, the limit asked here, and frequencies has codeLengthOrder.count, 19, places.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.DynamicCodes.swift init index",
+    "digest": "c41cad0adbf02438-6a30e4253222838b",
+    "claim": "safe",
+    "reason": "runLengths has one value for each of the 19 frequencies, and codeLengthOrder holds the numbers 0 to 18.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.DynamicCodes.swift word index",
+    "digest": "c876c938b9b2fb28-ff686642ff6c993e",
+    "claim": "safe",
+    "reason": "runBook has a word for each of the 19 symbols of codeLengthOrder. The callers hand over an element of it, 0 to 18, or the symbol of a run, which LengthRun.runs(of:) makes as 16, 17, 18 or a length of at most 15.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Encode.swift encode index",
+    "digest": "87076cd3b589fb92-fa21c14242afa461",
+    "claim": "safe",
+    "reason": "A byte is at most 255, and literals has a word for each of 286 symbols, or 288 in the fixed code.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Encode.swift encode index",
+    "digest": "296928188fe87028-fa21c14242afa461",
+    "claim": "safe",
+    "reason": "encodeLengthCode(_:) gives 257 to 285, and literals has a word for each of 286 symbols, or 288 in the fixed code.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Encode.swift encode index",
+    "digest": "4f39981ba87b24a2-fa21c14242afa461",
+    "claim": "safe",
+    "reason": "encodeDistanceCode(_:) gives 0 to 29, and distances has a word for each of 30 symbols, or 32 in the fixed code.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Encode.swift encode index",
+    "digest": "ca77e5cda8bad8b2-fa21c14242afa461",
+    "claim": "safe",
+    "reason": "literals has a word for each of 286 symbols, or 288 in the fixed code.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Fixed.swift code precondition",
+    "digest": "ac393bb47dace68b-598ebe4d633ee207",
+    "claim": "safe",
+    "reason": "The two callers hand over constants: 288 and 32 lengths of 5 to 9 bits, whose shares add to 1 exactly (144/256 + 112/512 + 24/128 + 8/256, and 32/32). Huffman refuses only more than 65536 lengths, a length over 32 or shares above 1.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift init precondition",
+    "digest": "727bcc2cdbe3f092-2f73bfce998a4fb1",
+    "claim": "safe",
+    "reason": "primaryBits is the constant 10, so the count is 1024.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift fill precondition",
+    "digest": "2631bb623431d2c6-2f73bfce998a4fb1",
+    "claim": "safe",
+    "reason": "primaryBits is the constant 10, so the count is 1024.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift fill index",
+    "digest": "3efd9aa7ad273670-2f73bfce998a4fb1",
+    "claim": "safe",
+    "reason": "subtableBits has 1024 places, and the mask holds prefix from 0 to 1023.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift fill index",
+    "digest": "19d8629d677522bd-2f73bfce998a4fb1",
+    "claim": "safe",
+    "reason": "HuffmanTree.init makes 1 << primaryBits, 1024, places, and nothing takes places away. prefix is a place of subtableBits, which has 1024.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift fill unseen",
+    "digest": "da85b9dc8514210d-2f73bfce998a4fb1",
+    "claim": "safe",
+    "reason": "No length is above 15: Trees.Reading.append gets 0 to 15 from readRun, and the fixed lengths are 5 to 9; reversed makes a number of as many bits as the word is long. So bits is from 1 to 5 and the count from 2 to 32; repeatElement asks for a count of at least 0.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift write precondition",
+    "digest": "3ab9164f6517f094-e9789b107a98bff9",
+    "claim": "safe",
+    "reason": "No length is above 15: Trees.Reading.append gets 0 to 15 from readRun, and the fixed lengths are 5 to 9; reversed makes a number of as many bits as the word is long. So the step is at least 1 and at most 1024.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift write index",
+    "digest": "fa5d3a9f111d8486-e9789b107a98bff9",
+    "claim": "safe",
+    "reason": "HuffmanTree.init makes 1 << primaryBits, 1024, places, and nothing takes places away. index is from 0 to below 1024, the end of the stride.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift write index",
+    "digest": "14b7755510c919bf-e9789b107a98bff9",
+    "claim": "safe",
+    "reason": "HuffmanTree.init makes 1 << primaryBits, 1024, places, and nothing takes places away. The mask holds the place from 0 to 1023.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift write precondition",
+    "digest": "1f81ee375f559e8e-e9789b107a98bff9",
+    "claim": "safe",
+    "reason": "No length is above 15: Trees.Reading.append gets 0 to 15 from readRun, and the fixed lengths are 5 to 9; reversed makes a number of as many bits as the word is long. length is above 10 here, so the step is from 2 to 32.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift write index",
+    "digest": "2a5b4568ee18ebd3-e9789b107a98bff9",
+    "claim": "safe",
+    "reason": "No length is above 15: Trees.Reading.append gets 0 to 15 from readRun, and the fixed lengths are 5 to 9; reversed makes a number of as many bits as the word is long. length is above 10 here, so fill(_:payload:) wrote at this prefix the place of a part of 1 << bits entries that it added to the table, and index is below 1 << bits. No shorter word writes over it, as fill gets only codes in which no word begins another: code(_:) and Trees.Reading.code(_:orThrow:) refuse the rest.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift decode index",
+    "digest": "eb2ca2bff321f8d5-048cc9ee38f440da",
+    "claim": "safe",
+    "reason": "HuffmanTree.init makes 1 << primaryBits, 1024, places, and nothing takes places away. The mask holds the place from 0 to 1023.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift decode index",
+    "digest": "80b1a97889735e06-048cc9ee38f440da",
+    "claim": "safe",
+    "reason": "entry has the mark link, which only fill(_:payload:) writes, with the place and the width of a part of 1 << width entries that it adds to the table; index is masked to below 1 << width.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift append unseen",
+    "digest": "32defac6d3039465-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "Inflated.withTail(maximum:_:) sets limit to at most bytes.count - 512, and Trees.decode(from:into:) writes only while room is above 0, so count is below limit. storeBytes takes a UInt8 at any address in the buffer.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift append unseen",
+    "digest": "4f1c098f9c1b27d4-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "BitReader.copy(maximum:into:) is the one caller and hands over at most room bytes, so count + source.count is at most limit, which Inflated.withTail(maximum:_:) holds within the buffer. The pointer made here is as long as source.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift copy unseen",
+    "digest": "da20fa6d07b5ad1c-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "Inflated.withTail(maximum:_:) sets limit to at most bytes.count - 512, and Trees.decode(from:into:) writes only while room is above 0, so count is below limit. A copy is of 3 to 258 bytes (lengthBase and lengthExtraBits), written in steps of 8, so it ends within the 512 bytes behind limit; decode refuses a distance above out.count, and the least in distanceBase is 1, so source is from the start of the buffer and below destination. loadUnaligned takes any address.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift copy unseen",
+    "digest": "e089003f570eb194-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "Inflated.withTail(maximum:_:) sets limit to at most bytes.count - 512, and Trees.decode(from:into:) writes only while room is above 0, so count is below limit. A copy is of 3 to 258 bytes (lengthBase and lengthExtraBits), written in steps of 8, so it ends within the 512 bytes behind limit; decode refuses a distance above out.count, and the least in distanceBase is 1, so source is from the start of the buffer and below destination. storeBytes takes any address.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift copy unseen",
+    "digest": "084df31b29329c91-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "Inflated.withTail(maximum:_:) sets limit to at most bytes.count - 512, and Trees.decode(from:into:) writes only while room is above 0, so count is below limit. A copy is of 3 to 258 bytes (lengthBase and lengthExtraBits), written in steps of 8, so it ends within the 512 bytes behind limit; decode refuses a distance above out.count, and the least in distanceBase is 1, so source is from the start of the buffer and below destination. A UInt8 has no alignment.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift copy unseen",
+    "digest": "2a1e738cd8f31de8-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "Inflated.withTail(maximum:_:) sets limit to at most bytes.count - 512, and Trees.decode(from:into:) writes only while room is above 0, so count is below limit. A copy is of 3 to 258 bytes (lengthBase and lengthExtraBits), written in steps of 8, so it ends within the 512 bytes behind limit; decode refuses a distance above out.count, and the least in distanceBase is 1, so source is from the start of the buffer and below destination. storeBytes takes any address.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift copy unseen",
+    "digest": "03bd42a67eebb6c7-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "Inflated.withTail(maximum:_:) sets limit to at most bytes.count - 512, and Trees.decode(from:into:) writes only while room is above 0, so count is below limit. A copy is of 3 to 258 bytes (lengthBase and lengthExtraBits), written in steps of 8, so it ends within the 512 bytes behind limit; decode refuses a distance above out.count, and the least in distanceBase is 1, so source is from the start of the buffer and below destination. A UInt8 has no alignment.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.Tail.swift copy unseen",
+    "digest": "d37cde51942c4185-25fcfc41d6f327b0",
+    "claim": "safe",
+    "reason": "Inflated.withTail(maximum:_:) sets limit to at most bytes.count - 512, and Trees.decode(from:into:) writes only while room is above 0, so count is below limit. A copy is of 3 to 258 bytes (lengthBase and lengthExtraBits), written in steps of 8, so it ends within the 512 bytes behind limit; decode refuses a distance above out.count, and the least in distanceBase is 1, so source is from the start of the buffer and below destination. storeBytes takes any address.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift grow unseen",
+    "digest": "ccca690cc1236353-197dea824414f912",
+    "claim": "safe",
+    "reason": "open(capacity:) asks for the lesser of 131072 and at least 1024 more than bytes.count, which is then the count of the known bytes, at most 32768; makeRoom(givingTo:maximum:) asks for the lesser of 131072 and twice bytes.count, which starts below 131072 and never passes it. So the count is at least 0.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift makeRoom range",
+    "digest": "9ab2d23ce3ae5254-a36a5d10e8692cf8",
+    "claim": "safe",
+    "reason": "window is at least 256, so the lower bound is below the upper.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift makeRoom unseen",
+    "digest": "dc5ea99c274e21d6-a36a5d10e8692cf8",
+    "claim": "safe",
+    "reason": "recent is window bytes, 32768, and bytes has 131072 places here, so they fit; copyMemory takes overlapping bytes.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift makeRoom index",
+    "digest": "839e896017455962-a36a5d10e8692cf8",
+    "claim": "safe",
+    "reason": "Decompressor.proceed(into:room:) calls this only where isFull, and the guard holds bytes.count at 131072, so count is at least 130560 and at most bytes.count, and count - window is above 0.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift give index",
+    "digest": "f628ccdc342e9715-1e83d19f5161cde2",
+    "claim": "safe",
+    "reason": "In Inflated, given is at most count and count at most bytes.count: give(to:maximum:) adds at most count - given, withTail(maximum:_:) keeps count below limit plus one copy of 258 bytes, and limit is at most bytes.count - 512. handed is at most count - given.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift give range",
+    "digest": "eca9e04152bcfde4-1e83d19f5161cde2",
+    "claim": "safe",
+    "reason": "The guard holds handed above 0, so the bounds do not cross.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift withTail precondition",
+    "digest": "cb1ee82c41119197-08e8dcb0358cb264",
+    "claim": "safe",
+    "reason": "Decompressor.read(_:into:maximum:) calls open(capacity:) before it advances, which grows an empty buffer to at least 1024 places, and nothing takes places away, so the buffer has an address.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.LengthRun.swift runs unseen",
+    "digest": "1fb59e89f31fc497-c87acaaaf909c46a",
+    "claim": "safe",
+    "reason": "count starts as the length of a run, at least 1, and each step takes off at most count, so it is at least 0.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift encode index",
+    "digest": "1314b1cdd4df1fe6-184f0c763744ffc3",
+    "claim": "safe",
+    "reason": "The matcher hands over positions from 0 up to bytes.count: Compressor.position starts at the number of known bytes, moves on only over bytes that encode(from:resuming:upTo:into:) took, and forget() lowers it by at most itself. The condition of the loop holds position below end, which is at most bytes.count.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift encode index",
+    "digest": "dd7fbce79d7f0fa5-184f0c763744ffc3",
+    "claim": "safe",
+    "reason": "The matcher hands over positions from 0 up to bytes.count: Compressor.position starts at the number of known bytes, moves on only over bytes that encode(from:resuming:upTo:into:) took, and forget() lowers it by at most itself. The condition of the loop holds position below end, which is at most bytes.count.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift encode range",
+    "digest": "87192af634a560a0-184f0c763744ffc3",
+    "claim": "safe",
+    "reason": "match.distance is above 0 here, so find(at:longerThan:) found it, and its length is above floor, which is at least 2.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift hash index",
+    "digest": "370a0b8ab29a642e-04ff0c048040c589",
+    "claim": "safe",
+    "reason": "insert(_:) calls this only where position + 2 is below bytes.count, and find(at:longerThan:) only where more than 2 bytes are left from position. The matcher hands over positions from 0 up to bytes.count: Compressor.position starts at the number of known bytes, moves on only over bytes that encode(from:resuming:upTo:into:) took, and forget() lowers it by at most itself.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift hash index",
+    "digest": "14dd2532281d833a-04ff0c048040c589",
+    "claim": "safe",
+    "reason": "insert(_:) calls this only where position + 2 is below bytes.count, and find(at:longerThan:) only where more than 2 bytes are left from position. The matcher hands over positions from 0 up to bytes.count: Compressor.position starts at the number of known bytes, moves on only over bytes that encode(from:resuming:upTo:into:) took, and forget() lowers it by at most itself.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift hash index",
+    "digest": "300173e803acbf45-04ff0c048040c589",
+    "claim": "safe",
+    "reason": "insert(_:) calls this only where position + 2 is below bytes.count, and find(at:longerThan:) only where more than 2 bytes are left from position. The matcher hands over positions from 0 up to bytes.count: Compressor.position starts at the number of known bytes, moves on only over bytes that encode(from:resuming:upTo:into:) took, and forget() lowers it by at most itself.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift insert index",
+    "digest": "22e3a765864a2b11-4394e1742b98c6d6",
+    "claim": "safe",
+    "reason": "Matcher.start(count:after:in:) sets heads to a power of two from 256 to 32768 and makes heads + min(heads, window) places before the first use, with a window that is a power of two; withChains(over:_:) cuts them into head and previous, so each holds a power of two of places. The mask previous.count - 1 holds the place within previous.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift insert index",
+    "digest": "08a87032f2d10bc4-4394e1742b98c6d6",
+    "claim": "safe",
+    "reason": "Matcher.start(count:after:in:) sets heads to a power of two from 256 to 32768 and makes heads + min(heads, window) places before the first use, with a window that is a power of two; withChains(over:_:) cuts them into head and previous, so each holds a power of two of places. hash(at:) masks slot with head.count - 1.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift find index",
+    "digest": "c75578b3cde0ad5f-f8812a6c03a9f6d0",
+    "claim": "safe",
+    "reason": "Matcher.start(count:after:in:) sets heads to a power of two from 256 to 32768 and makes heads + min(heads, window) places before the first use, with a window that is a power of two; withChains(over:_:) cuts them into head and previous, so each holds a power of two of places. hash(at:) masks its value with head.count - 1.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift find index",
+    "digest": "28f181669707555f-f8812a6c03a9f6d0",
+    "claim": "safe",
+    "reason": "find(at:longerThan:) goes on only where limit, the bytes left from position and at most 258, is above floor, and floor is at least 2; the loop keeps distance from 1 to position, and best.length below limit, as it ends where length == limit. So the place is at least 0 and below bytes.count.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift find index",
+    "digest": "932fcd5f85db0b1e-f8812a6c03a9f6d0",
+    "claim": "safe",
+    "reason": "find(at:longerThan:) goes on only where limit, the bytes left from position and at most 258, is above floor, and floor is at least 2; the loop keeps distance from 1 to position, and best.length below limit, as it ends where length == limit. So the place is below bytes.count.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift find index",
+    "digest": "1407188e8d5de0eb-f8812a6c03a9f6d0",
+    "claim": "safe",
+    "reason": "Matcher.start(count:after:in:) sets heads to a power of two from 256 to 32768 and makes heads + min(heads, window) places before the first use, with a window that is a power of two; withChains(over:_:) cuts them into head and previous, so each holds a power of two of places. The mask previous.count - 1 holds the place within previous, as candidate is at least 0.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift measure unseen",
+    "digest": "a62b108beb41da55-a7bd45b9d7ddeb7a",
+    "claim": "safe",
+    "reason": "The loop holds length + 8 at most limit, the bytes left from position, and candidate is from 0 to below position. loadUnaligned takes any address.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift measure unseen",
+    "digest": "dbf9d553b51a9beb-a7bd45b9d7ddeb7a",
+    "claim": "safe",
+    "reason": "The loop holds length + 8 at most limit, which find(at:longerThan:) makes at most the bytes left from position. loadUnaligned takes any address.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift measure index",
+    "digest": "7cfec97c24f5c534-a7bd45b9d7ddeb7a",
+    "claim": "safe",
+    "reason": "The condition before it holds length below limit, the bytes left from position, and candidate is from 0 to below position.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift measure index",
+    "digest": "c4e4e93084bc1331-a7bd45b9d7ddeb7a",
+    "claim": "safe",
+    "reason": "The condition before it holds length below limit, which find(at:longerThan:) makes at most the bytes left from position.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.swift start unseen",
+    "digest": "575ce4a146e3283f-3b67c86cb946d91e",
+    "claim": "safe",
+    "reason": "The closure fills the whole buffer with zeros, which has room for at least count numbers, and says that count are filled.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.swift start unseen",
+    "digest": "98986af57f8c59f5-3b67c86cb946d91e",
+    "claim": "safe",
+    "reason": "It writes zeros over the bytes of a buffer that the closure was just given to fill, and a UInt8 fits any address and any count.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.swift withChains index",
+    "digest": "81040ebac25dec23-0ebde6366a00bd47",
+    "claim": "safe",
+    "reason": "start(count:after:in:) sets heads to size and makes size + min(size, window) places before any call of withChains(over:_:): Compressor.deflate(count:lookahead:) calls it first.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.swift withChains index",
+    "digest": "db064470b605fc5b-0ebde6366a00bd47",
+    "claim": "safe",
+    "reason": "start(count:after:in:) sets heads to size and makes size + min(size, window) places before any call of withChains(over:_:): Compressor.deflate(count:lookahead:) calls it first.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Trees.Reading.swift runTable index",
+    "digest": "6c2fcb8df0f53353-05b9d2dc7ca936fd",
+    "claim": "safe",
+    "reason": "ordered has codeLengthOrder.count, 19, places, and codeLengthOrder holds the numbers 0 to 18.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Trees.Reading.swift append index",
+    "digest": "765e3facc086331a-194b1e98ae4bfa93",
+    "claim": "safe",
+    "reason": "The condition before it lets this run only where lengths.count is above 256.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Trees.swift decode index",
+    "digest": "2cc4321d314a5f00-45f9ce5101e874ad",
+    "claim": "safe",
+    "reason": "It is the table of a HuffmanTree. HuffmanTree.init makes 1 << primaryBits, 1024, places, and nothing takes places away.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Fixed.swift IETF.RFC.`1951`.code unrun",
+    "digest": "338d17adae05f872",
+    "claim": "unreachable",
+    "reason": "The two callers hand over the constants fixedLiteralLengths and fixedDistanceLengths, whose shares add to 1 exactly, so Huffman.Code takes them; the compiler asks for the catch, as the initializers can throw.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Fixed.swift IETF.RFC.`1951`.code unrun",
+    "digest": "e0d37ac13c998c26",
+    "claim": "unreachable",
+    "reason": "The two callers hand over the constants fixedLiteralLengths and fixedDistanceLengths, whose shares add to 1 exactly, so Huffman.Code takes them; the compiler asks for the catch, as the initializers can throw.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift IETF.RFC.`1951`.Inflated.withTail unrun",
+    "digest": "b00e4f9b6be1e70f",
+    "claim": "unreachable",
+    "reason": "Decompressor.read(_:into:maximum:) calls open(capacity:) before it advances, which grows an empty buffer to at least 1024 places, and nothing takes places away; baseAddress is an optional, so the compiler asks for the branch.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Trees.Reading.swift IETF.RFC.`1951`.Trees.Reading.readRun unrun",
+    "digest": "7337581771ca934a",
+    "claim": "unreachable",
+    "reason": "runTable(from:) throws unless runRoom.canBeFilled after each length, which at the last one holds only for a code that leaves no word free; so the table has a match for every bits, and its subscript gives an optional.",
+    "writer": 10018
+  },
+  {
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Trees.Reading.swift IETF.RFC.`1951`.Trees.Reading.code unrun",
+    "digest": "921d3d22dc65d8d4",
+    "claim": "unreachable",
+    "reason": "runTable(from:) and append(_:) throw as soon as Trees.Room shows that the lengths ask for more words than there are, before the lengths come here, and no length is above 15; the compiler asks for the catch, as the initializers can throw.",
+    "writer": 10018
+  }
+]

@@ -6,9 +6,9 @@ extension IETF.RFC.`1951` {
 
         let words: [UInt32]
 
-        init(_ code: Huffman.Code, count: Int) {
-            words = (0..<count).map { symbol in
-                code[UInt16(symbol)].map { $0.reversed | UInt32($0.length) << 16 } ?? 0
+        init(_ code: Huffman.Code, of lengths: [UInt8]) {
+            words = lengths.indices.map { symbol in
+                code[UInt16(truncatingIfNeeded: symbol)].map { $0.reversed | UInt32($0.length) << 16 } ?? 0
             }
         }
     }
@@ -16,14 +16,14 @@ extension IETF.RFC.`1951` {
 
 extension IETF.RFC.`1951`.Codebook {
 
-    init(_ lengths: [UInt8]) {
-        self.init(IETF.RFC.`1951`.code(lengths), count: lengths.count)
+    init(_ lengths: Huffman.Lengths) throws(Huffman.Error) {
+        self.init(try Huffman.Code(lengths), of: lengths.values)
     }
 
     func cost(_ frequencies: [UInt64]) -> Int {
         var total = 0
-        for index in 0..<min(frequencies.count, words.count) {
-            total += Int(frequencies[index]) * Int(words[index] >> 16)
+        for (frequency, word) in zip(frequencies, words) {
+            total &+= Int(truncatingIfNeeded: frequency) &* Int(word >> 16)
         }
         return total
     }

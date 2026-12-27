@@ -67,7 +67,7 @@ extension IETF.RFC.`1951`.Trees {
                 }
                 let extraBits = Int((distanceEntry >> RFC.extraShift) & 15)
                 guard let distanceExtra = bits.take(extraBits) else {
-                    guard Int(distanceEntry & 0xFFFF) + Int(bits.known(extraBits)) <= out.count else {
+                    guard Int(distanceEntry & 0xFFFF) &+ Int(bits.known(extraBits)) <= out.count else {
                         throw .distanceTooFar
                     }
                     bits = start

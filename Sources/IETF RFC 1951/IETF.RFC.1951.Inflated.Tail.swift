@@ -28,8 +28,7 @@ extension IETF.RFC.`1951`.Inflated.Tail {
     }
 
     mutating func append(_ source: UnsafeRawBufferPointer) {
-        guard let start = source.baseAddress else { return }
-        unsafe (base + count).copyMemory(from: start, byteCount: source.count)
+        unsafe UnsafeMutableRawBufferPointer(start: base + count, count: source.count).copyMemory(from: source)
         count &+= source.count
     }
 

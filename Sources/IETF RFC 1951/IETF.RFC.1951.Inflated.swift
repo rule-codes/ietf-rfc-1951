@@ -20,26 +20,24 @@ extension IETF.RFC.`1951` {
 
 extension IETF.RFC.`1951`.Inflated {
 
-    static let slack = 1 << 9
+    static let slack = 512
 
-    static let largest = 1 << 17
+    static let largest = 131_072
 
-    var isFull: Bool { count >= bytes.count - Self.slack }
-
-    var hasPending: Bool { given < count }
+    var isFull: Bool { count >= bytes.count &- Self.slack }
 
     func isReached(maximum: Int) -> Bool {
-        count - given >= maximum
+        count &- given >= maximum
     }
 
     mutating func open(capacity: Int) {
         guard bytes.count == count else { return }
-        grow(to: min(max(capacity, 2 * Self.slack) + count, Self.largest))
+        grow(to: min(max(capacity, 2 &* Self.slack) &+ count, Self.largest))
     }
 
     private mutating func grow(to capacity: Int) {
         bytes.reserveCapacity(capacity)
-        bytes.append(contentsOf: repeatElement(Byte(0), count: capacity - bytes.count))
+        bytes.append(contentsOf: repeatElement(Byte(0), count: capacity &- bytes.count))
     }
 
     mutating func makeRoom<Output: RangeReplaceableCollection>(
@@ -47,12 +45,12 @@ extension IETF.RFC.`1951`.Inflated {
         maximum: Int
     ) -> Int where Output.Element == Byte {
         guard bytes.count == Self.largest else {
-            grow(to: min(2 * bytes.count, Self.largest))
+            grow(to: min(2 &* bytes.count, Self.largest))
             return 0
         }
         let handed = give(to: &output, maximum: maximum)
         let window = IETF.RFC.`1951`.Window.largest.size
-        let recent = (count - window)..<count
+        let recent = (count &- window)..<count
         bytes.withUnsafeMutableBytes { bytes in
             unsafe bytes.copyMemory(from: UnsafeRawBufferPointer(rebasing: bytes[recent]))
         }
@@ -65,12 +63,12 @@ extension IETF.RFC.`1951`.Inflated {
         to output: inout Output,
         maximum: Int
     ) -> Int where Output.Element == Byte {
-        let handed = min(count - given, maximum)
+        let handed = min(count &- given, maximum)
         guard handed > 0 else { return 0 }
         bytes.withUnsafeBufferPointer { bytes in
-            unsafe output.append(contentsOf: UnsafeBufferPointer(rebasing: bytes[given..<(given + handed)]))
+            unsafe output.append(contentsOf: UnsafeBufferPointer(rebasing: bytes[given..<(given &+ handed)]))
         }
-        given += handed
+        given &+= handed
         return handed
     }
 
@@ -81,8 +79,8 @@ extension IETF.RFC.`1951`.Inflated {
         var end = count
         defer { count = end }
         let reach = reach
-        let physical = bytes.count - Self.slack
-        let limit = maximum < physical - given ? given + maximum : physical
+        let physical = bytes.count &- Self.slack
+        let limit = maximum < physical &- given ? given &+ maximum : physical
         return try bytes.withUnsafeMutableBufferPointer { bytes throws(Failure) in
             guard let base = bytes.baseAddress else { preconditionFailure("The buffer is never empty") }
             var tail = unsafe Tail(UnsafeMutableRawPointer(base), limit: limit, count: end, reach: reach)

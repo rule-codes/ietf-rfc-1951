@@ -41,11 +41,11 @@ extension IETF.RFC.`1951`.Decompressor {
 
     public var isFinished: Bool {
         guard case .ended = step else { return false }
-        return !isPaused && !inflated.hasPending
+        return !isPaused
     }
 
     public var status: Status {
-        if isPaused || inflated.hasPending { return .outputWaiting }
+        if isPaused { return .outputWaiting }
         if case .ended = step { return .finished }
         return .needsInput
     }
@@ -82,7 +82,7 @@ extension IETF.RFC.`1951`.Decompressor {
             unsafe read(UnsafeRawBufferPointer(bytes), into: &output, maximum: Int(clamping: maximum))
         }
         if case .failed(let error) = step { throw error }
-        return input.index(input.startIndex, offsetBy: used)
+        return input.dropFirst(used).startIndex
     }
 
     public func finish() throws(IETF.RFC.`1951`.Error) {
@@ -98,18 +98,17 @@ extension IETF.RFC.`1951`.Decompressor {
         into output: inout Output,
         maximum: Int
     ) -> Int where Output.Element == Byte {
-        var room = maximum - inflated.give(to: &output, maximum: maximum)
-        isPaused = inflated.hasPending
-        guard !isPaused else { return 0 }
-        inflated.open(capacity: 4 * bytes.count)
+        var room = maximum &- inflated.give(to: &output, maximum: maximum)
+        isPaused = false
+        inflated.open(capacity: 4 &* bytes.count)
         var reader = unsafe IETF.RFC.`1951`.BitReader(bytes, held: held)
         do throws(IETF.RFC.`1951`.Error) {
             while try advance(&reader, into: &output, room: &room) {}
         } catch {
             step = .failed(error)
         }
-        room -= inflated.give(to: &output, maximum: room)
-        if isPaused || inflated.hasPending {
+        room &-= inflated.give(to: &output, maximum: room)
+        if isPaused {
             reader.giveBack()
         }
         held = reader.held
@@ -131,7 +130,7 @@ extension IETF.RFC.`1951`.Decompressor {
                 endBlock(&reader)
                 return true
             }
-            step = .stored(count - copied)
+            step = .stored(count &- copied)
             return proceed(into: &output, room: &room)
 
         case .lengths(nil):
@@ -173,7 +172,7 @@ extension IETF.RFC.`1951`.Decompressor {
             return false
         }
         guard inflated.isFull else { return false }
-        room -= inflated.makeRoom(givingTo: &output, maximum: room)
+        room &-= inflated.makeRoom(givingTo: &output, maximum: room)
         return true
     }
 
@@ -183,12 +182,12 @@ extension IETF.RFC.`1951`.Decompressor {
         reader.refill()
         var next = reader
         guard let last = next.take(1), let type = next.take(2) else { return false }
-        switch IETF.RFC.`1951`.BlockType(rawValue: UInt8(type)) {
+        switch IETF.RFC.`1951`.BlockType(rawValue: UInt8(truncatingIfNeeded: type)) {
         case .stored:
             next.alignToByte()
             guard let count = next.take(16) else { return false }
             let read = min(next.available, 16)
-            guard next.known(read) == ~count & (1 << UInt32(read) - 1) else { throw .invalidStoredBlockLength }
+            guard next.known(read) == ~count & ((1 &<< UInt32(truncatingIfNeeded: read)) &- 1) else { throw .invalidStoredBlockLength }
             guard next.take(16) != nil else { return false }
             next.rewind()
             step = .stored(Int(count))
@@ -200,7 +199,7 @@ extension IETF.RFC.`1951`.Decompressor {
             step = .lengths(nil)
 
         case .reserved, nil:
-            throw .invalidBlockType(Byte(UInt8(type)))
+            throw .invalidBlockType(Byte(UInt8(truncatingIfNeeded: type)))
         }
         isLast = last == 1
         reader = next

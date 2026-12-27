@@ -11,5 +11,5 @@ extension IETF.RFC.`1951` {
         case reserved = 3
     }
 
-    static let maxStoredBlockSize = 65535
+    static var maxStoredBlockSize: Int { 65535 }
 }

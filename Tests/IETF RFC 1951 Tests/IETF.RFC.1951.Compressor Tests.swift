@@ -92,6 +92,27 @@ import Testing
         }
     }
 
+    @Test func `a stored stream needs no dictionary, so one that was given changes nothing`() throws {
+        let dictionary = Corpus.text(40_000)
+        let input = Array(dictionary.suffix(70_000))
+        var compressor = IETF.RFC.`1951`.Compressor(level: .none, dictionary: dictionary)
+        var stream: [Byte] = []
+        compressor.update(input, into: &stream)
+        compressor.finish(into: &stream)
+        #expect(stream == IETF.RFC.`1951`.compress(input, level: .none))
+        #expect(try IETF.RFC.`1951`.decompress(stream) == input)
+    }
+
+    @Test func `an update hands over what it has finished`() {
+        let input = Corpus.random(1_000_000)
+        for (level, waiting) in [(IETF.RFC.`1951`.Level.none, 65_535), (.fast, 2 * IETF.RFC.`1951`.Block.longest)] {
+            var compressor = IETF.RFC.`1951`.Compressor(level: level)
+            var stream: [Byte] = []
+            for _ in 0..<3 { compressor.update(input, into: &stream) }
+            #expect(stream.count >= 3 * input.count - waiting)
+        }
+    }
+
     @Test func `a long stream is held in a bounded buffer`() throws {
         #if DEBUG
             let count = 4 << 20

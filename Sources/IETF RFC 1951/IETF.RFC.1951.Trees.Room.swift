@@ -15,10 +15,10 @@ extension IETF.RFC.`1951`.Trees {
 extension IETF.RFC.`1951`.Trees.Room {
 
     mutating func take(_ length: UInt8) {
-        unread -= 1
+        unread &-= 1
         guard length > 0 else { return }
-        free -= 1 << (15 - Int(length))
-        used += 1
+        free &-= 1 << (15 &- Int(length))
+        used &+= 1
     }
 
     var canBeFilled: Bool { free >= 0 && free.nonzeroBitCount <= unread }

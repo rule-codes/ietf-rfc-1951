@@ -18,21 +18,21 @@ extension IETF.RFC.`1951` {
 
 extension IETF.RFC.`1951`.Block {
 
-    static let largest = 1 << 17
+    static let largest = 131_072
 
-    static let longest = 1 << 19
+    static let longest = 524_288
 
     mutating func slide(by count: Int) {
-        range = (range.lowerBound - count)..<(range.upperBound - count)
+        range = (range.lowerBound &- count)..<(range.upperBound &- count)
     }
 
     mutating func absorb(_ next: Self, always: Bool) -> Bool {
         guard tokens.count + next.tokens.count <= Self.largest,
-            next.range.upperBound - range.lowerBound <= Self.longest,
+            next.range.upperBound &- range.lowerBound <= Self.longest,
             always || (counts.isStored && next.counts.isStored)
         else { return false }
         let joined = counts.joined(with: next.counts)
-        guard joined.size(phase: 0) <= counts.size(phase: 0) + next.counts.size(phase: 0) else { return false }
+        guard joined.size(phase: 0) <= counts.size(phase: 0) &+ next.counts.size(phase: 0) else { return false }
         range = range.lowerBound..<next.range.upperBound
         counts = joined
         tokens += next.tokens

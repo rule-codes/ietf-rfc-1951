@@ -12,27 +12,28 @@ extension IETF.RFC.`1951` {
 
     static let extraShift: UInt32 = 21
 
-    static func literalLengthPayload(_ symbol: Int) -> UInt32 {
+    static func literalLengthPayload(_ symbol: UInt16) -> UInt32 {
         if symbol < 256 {
             return UInt32(symbol)
         }
         if symbol == 256 {
             return kindEnd << kindShift
         }
-        let index = symbol - 257
+        let index = Int(symbol) - 257
         guard index < lengthBase.count else {
             return kindInvalid << kindShift | UInt32(symbol)
         }
-        return kindLengthOrDistance << kindShift | UInt32(lengthExtraBits[index]) << extraShift
-            | UInt32(lengthBase[index])
+        return kindLengthOrDistance << kindShift | UInt32(truncatingIfNeeded: lengthExtraBits[index]) << extraShift
+            | UInt32(truncatingIfNeeded: lengthBase[index])
     }
 
-    static func distancePayload(_ symbol: Int) -> UInt32 {
-        guard symbol < distanceBase.count else {
+    static func distancePayload(_ symbol: UInt16) -> UInt32 {
+        let index = Int(symbol)
+        guard index < distanceBase.count else {
             return kindInvalid << kindShift | UInt32(symbol)
         }
-        return kindLengthOrDistance << kindShift | UInt32(distanceExtraBits[symbol]) << extraShift
-            | UInt32(distanceBase[symbol])
+        return kindLengthOrDistance << kindShift | UInt32(truncatingIfNeeded: distanceExtraBits[index]) << extraShift
+            | UInt32(truncatingIfNeeded: distanceBase[index])
     }
 }
 

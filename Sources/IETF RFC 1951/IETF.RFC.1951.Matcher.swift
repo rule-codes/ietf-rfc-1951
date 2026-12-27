@@ -24,16 +24,16 @@ extension IETF.RFC.`1951`.Matcher {
 
     static let shortest = 3
 
-    static let lookahead = longest + 1
+    static let lookahead = longest &+ 1
 
     static let smallestFull = IETF.RFC.`1951`.Window.largest.size / 2 + 1
 
     mutating func start(count: Int, after known: Int, in input: [Byte]) {
         guard chains.isEmpty else { return }
         var size = IETF.RFC.`1951`.Window.smallest.size
-        while size < count, size < IETF.RFC.`1951`.Window.largest.size { size *= 2 }
+        while size < count, size < IETF.RFC.`1951`.Window.largest.size { size &*= 2 }
         heads = size
-        let count = size + min(size, window)
+        let count = size &+ min(size, window)
         chains = unsafe [UInt32](unsafeUninitializedCapacity: count) { buffer, initialized in
             _ = unsafe UnsafeMutableRawBufferPointer(buffer).initializeMemory(as: UInt8.self, repeating: 0)
             initialized = count
@@ -51,10 +51,6 @@ extension IETF.RFC.`1951`.Matcher {
         var match = known
         withChains(over: input) { $0.encode(from: &position, resuming: &match, upTo: limit, into: &tokens) }
         known = match
-    }
-
-    mutating func endBlock() {
-        known = nil
     }
 
     mutating func slide(by count: Int) {

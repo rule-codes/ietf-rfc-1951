@@ -13,6 +13,11 @@ import Testing
         #expect(window <= .largest)
     }
 
+    @Test func `a window of fewer bits is the smaller one`() {
+        #expect(IETF.RFC.`1951`.Window.smallest < .largest)
+        #expect(!(IETF.RFC.`1951`.Window.largest < .smallest))
+    }
+
     @Test(arguments: [UInt8(0), 7, 16, 255])
     func `any other window is refused`(bits: UInt8) {
         #expect(throws: IETF.RFC.`1951`.Error.invalidWindow(bits)) { try IETF.RFC.`1951`.Window(bits: bits) }

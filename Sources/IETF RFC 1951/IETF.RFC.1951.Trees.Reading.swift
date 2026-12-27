@@ -38,12 +38,14 @@ extension IETF.RFC.`1951`.Trees {
 
 extension IETF.RFC.`1951`.Trees.Reading {
 
+    private var total: Int { literalCount &+ distanceCount }
+
     mutating func trees(
         from reader: inout IETF.RFC.`1951`.BitReader
     ) throws(IETF.RFC.`1951`.Error) -> IETF.RFC.`1951`.Trees? {
         guard let table = try runTable(from: &reader) else { return nil }
-        lengths.reserveCapacity(literalCount + distanceCount)
-        while lengths.count < literalCount + distanceCount {
+        lengths.reserveCapacity(total)
+        while lengths.count < total {
             guard try readRun(table, from: &reader) else { return nil }
         }
         return IETF.RFC.`1951`.Trees(
@@ -65,8 +67,8 @@ extension IETF.RFC.`1951`.Trees.Reading {
         while runLengths.count < runCount {
             reader.refill()
             guard let length = reader.take(3) else { return nil }
-            runLengths.append(UInt8(length))
-            runRoom.take(UInt8(length))
+            runLengths.append(UInt8(truncatingIfNeeded: length))
+            runRoom.take(UInt8(truncatingIfNeeded: length))
             guard runRoom.canBeFilled else { throw .invalidCodeLengthCodes }
         }
         var ordered = [UInt8](repeating: 0, count: IETF.RFC.`1951`.codeLengthOrder.count)
@@ -99,12 +101,15 @@ extension IETF.RFC.`1951`.Trees.Reading {
             (value, base, extraBits) = (0, 11, 7)
 
         default:
-            (value, base, extraBits) = (UInt8(match.symbol), 1, 0)
+            (value, base, extraBits) = (UInt8(truncatingIfNeeded: match.symbol), 1, 0)
         }
-        let count = base + Int(next.known(extraBits))
-        guard lengths.count + count <= literalCount + distanceCount else { throw .invalidLiteralLengthTree }
+        var count = base &+ Int(next.known(extraBits))
+        guard lengths.count &+ count <= total else { throw .invalidLiteralLengthTree }
         guard next.take(extraBits) != nil else { return false }
-        for _ in 0..<count { try append(value) }
+        while count > 0 {
+            try append(value)
+            count &-= 1
+        }
         reader = next
         return true
     }

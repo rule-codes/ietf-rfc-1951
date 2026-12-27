@@ -20,20 +20,20 @@ extension IETF.RFC.`1951`.LengthRun {
             if value == 0 {
                 while count >= 11 {
                     let taken = min(count, 138)
-                    runs.append(Self(symbol: 18, extra: taken - 11, extraBits: 7))
-                    count -= taken
+                    runs.append(Self(symbol: 18, extra: taken &- 11, extraBits: 7))
+                    count &-= taken
                 }
                 if count >= 3 {
-                    runs.append(Self(symbol: 17, extra: count - 3, extraBits: 3))
+                    runs.append(Self(symbol: 17, extra: count &- 3, extraBits: 3))
                     count = 0
                 }
             } else {
                 runs.append(Self(symbol: Int(value), extra: 0, extraBits: 0))
-                count -= 1
+                count &-= 1
                 while count >= 3 {
                     let taken = min(count, 6)
-                    runs.append(Self(symbol: 16, extra: taken - 3, extraBits: 2))
-                    count -= taken
+                    runs.append(Self(symbol: 16, extra: taken &- 3, extraBits: 2))
+                    count &-= taken
                 }
             }
             runs.append(contentsOf: repeatElement(Self(symbol: Int(value), extra: 0, extraBits: 0), count: count))

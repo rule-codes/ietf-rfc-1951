@@ -36,7 +36,7 @@ extension IETF.RFC.`1951` {
 
 extension IETF.RFC.`1951`.Compressor {
 
-    private static let piece = 1 << 16
+    private static var piece: Int { 65_536 }
 
     @specialized(where Input == UnsafeBufferPointer<Byte>, Output == [Byte])
     public mutating func update<Input, Output>(_ input: Input, into output: inout Output)
@@ -47,8 +47,10 @@ extension IETF.RFC.`1951`.Compressor {
         Output.Element == Byte
     {
         unsafe IETF.RFC.`1951`.withBytes(of: input) { bytes in
-            for start in stride(from: 0, to: bytes.count, by: Self.piece) {
-                unsafe self.input.append(contentsOf: bytes[start..<min(start + Self.piece, bytes.count)])
+            var rest = unsafe bytes[...]
+            while unsafe !rest.isEmpty {
+                unsafe self.input.append(contentsOf: rest.prefix(Self.piece))
+                unsafe rest = rest.dropFirst(Self.piece)
                 encode()
                 writer.give(to: &output)
                 forget()
@@ -63,7 +65,6 @@ extension IETF.RFC.`1951`.Compressor {
         encodeRest(count: IETF.RFC.`1951`.Window.largest.size, isFinal: false)
         IETF.RFC.`1951`.encodeStored([], isFinal: false, into: &writer)
         writer.give(to: &output)
-        forget()
     }
 
     @specialized(where Output == [Byte])
@@ -74,15 +75,17 @@ extension IETF.RFC.`1951`.Compressor {
         writer.give(to: &output)
     }
 
+    private var rest: ArraySlice<Byte> { input[position...] }
+
     private mutating func encode() {
         guard isStored else {
             guard input.count >= IETF.RFC.`1951`.Matcher.smallestFull else { return }
             return deflate(count: input.count, lookahead: IETF.RFC.`1951`.Matcher.lookahead)
         }
-        while input.count - position > IETF.RFC.`1951`.maxStoredBlockSize {
-            let end = position + IETF.RFC.`1951`.maxStoredBlockSize
-            IETF.RFC.`1951`.encodeStored(input[position..<end], isFinal: false, into: &writer)
-            position = end
+        while input.count &- position > IETF.RFC.`1951`.maxStoredBlockSize {
+            let piece = rest.prefix(IETF.RFC.`1951`.maxStoredBlockSize)
+            IETF.RFC.`1951`.encodeStored(piece, isFinal: false, into: &writer)
+            position &+= piece.count
         }
     }
 
@@ -93,22 +96,21 @@ extension IETF.RFC.`1951`.Compressor {
         if let pending {
             pending.write(input, isFinal: isFinal, into: &writer)
         } else if isFinal || position < input.count {
-            IETF.RFC.`1951`.encodeStored(input[position...], isFinal: isFinal, into: &writer)
+            IETF.RFC.`1951`.encodeStored(rest, isFinal: isFinal, into: &writer)
         }
         pending = nil
         position = input.count
     }
 
     private mutating func deflate(count: Int, lookahead: Int) {
-        guard position + lookahead < input.count else { return }
-        matcher.start(count: count, after: position, in: input)
-        while position + lookahead < input.count {
+        while position &+ lookahead < input.count {
+            matcher.start(count: count, after: position, in: input)
             if tokens.isEmpty {
-                tokens.reserveCapacity(min(effort.tokens, input.count - position))
+                tokens.reserveCapacity(min(effort.tokens, input.count &- position))
             }
             let limit = IETF.RFC.`1951`.Block.Limit(
                 tokens: effort.tokens,
-                end: start + IETF.RFC.`1951`.Block.longest,
+                end: start &+ IETF.RFC.`1951`.Block.longest,
                 lookahead: lookahead
             )
             matcher.encode(input, from: &position, upTo: limit, into: &tokens)
@@ -121,7 +123,6 @@ extension IETF.RFC.`1951`.Compressor {
         let block = IETF.RFC.`1951`.Block(tokens, range: start..<position)
         tokens = []
         start = position
-        matcher.endBlock()
         guard pending?.absorb(block, always: effort.merges) != true else { return }
         pending?.write(input, isFinal: false, into: &writer)
         pending = block
@@ -129,12 +130,12 @@ extension IETF.RFC.`1951`.Compressor {
 
     private mutating func forget() {
         let window = IETF.RFC.`1951`.Window.largest.size
-        let first = isStored ? position : min(pending?.range.lowerBound ?? start, max(position - window, 0))
-        let count = first - (isStored ? 0 : first % window)
-        guard count > 0, 2 * count >= input.count else { return }
+        let first = isStored ? position : min(pending?.range.lowerBound ?? start, max(position &- window, 0))
+        let count = isStored ? first : first &- first & (window &- 1)
+        guard count > 0, 2 &* count >= input.count else { return }
         input.removeFirst(count)
-        position -= count
-        start -= count
+        position &-= count
+        start &-= count
         pending?.slide(by: count)
         matcher.slide(by: count)
     }

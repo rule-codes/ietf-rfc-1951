@@ -6,7 +6,7 @@ extension IETF.RFC.`1951` {
 
         private(set) var table: [UInt32]
 
-        init(_ code: Huffman.Code, payload: (Int) -> UInt32) {
+        init(_ code: Huffman.Code, payload: (UInt16) -> UInt32) {
             table = [UInt32](repeating: 0, count: 1 << Self.primaryBits)
             fill(code, payload: payload)
         }
@@ -15,12 +15,12 @@ extension IETF.RFC.`1951` {
 
 extension IETF.RFC.`1951`.HuffmanTree {
 
-    static let primaryBits = 10
+    static var primaryBits: Int { 10 }
 
     static let link: UInt32 = 1 << 31
 
-    private mutating func fill(_ code: Huffman.Code, payload: (Int) -> UInt32) {
-        let primaryMask = (1 << Self.primaryBits) - 1
+    private mutating func fill(_ code: Huffman.Code, payload: (UInt16) -> UInt32) {
+        let primaryMask = (1 << Self.primaryBits) &- 1
 
         let longest = code.symbols.last.flatMap { code[$0] }.map { Int($0.length) } ?? 0
         if longest > Self.primaryBits {
@@ -28,32 +28,36 @@ extension IETF.RFC.`1951`.HuffmanTree {
             for symbol in code.symbols {
                 guard let word = code[symbol], word.length > Self.primaryBits else { continue }
                 let prefix = Int(word.reversed) & primaryMask
-                subtableBits[prefix] = max(subtableBits[prefix], Int(word.length) - Self.primaryBits)
+                subtableBits[prefix] = max(subtableBits[prefix], Int(word.length) &- Self.primaryBits)
             }
-            table.reserveCapacity(subtableBits.reduce(table.count) { $1 > 0 ? $0 + (1 << $1) : $0 })
+            table.reserveCapacity(subtableBits.reduce(table.count) { $1 > 0 ? $0 &+ (1 << $1) : $0 })
             for (prefix, bits) in subtableBits.enumerated() where bits > 0 {
-                table[prefix] = Self.link | UInt32(bits) << 16 | UInt32(table.count)
+                table[prefix] = Self.link | UInt32(truncatingIfNeeded: bits) << 16 | UInt32(truncatingIfNeeded: table.count)
                 table.append(contentsOf: repeatElement(0, count: 1 << bits))
             }
         }
 
         for symbol in code.symbols {
-            guard let word = code[symbol] else { continue }
-            let length = Int(word.length)
-            let entry = payload(Int(symbol)) | UInt32(length) << 16
-            let reversed = Int(word.reversed)
-            if length <= Self.primaryBits {
-                for index in stride(from: reversed, to: 1 << Self.primaryBits, by: 1 << length) {
-                    table[index] = entry
-                }
-            } else {
-                let link = table[reversed & primaryMask]
-                let offset = Int(link & 0xFFFF)
-                let bits = Int((link >> 16) & 31)
-                let start = reversed >> Self.primaryBits
-                for index in stride(from: start, to: 1 << bits, by: 1 << (length - Self.primaryBits)) {
-                    table[offset + index] = entry
-                }
+            if let word = code[symbol] {
+                write(payload(symbol) | UInt32(word.length) << 16, at: word)
+            }
+        }
+    }
+
+    private mutating func write(_ entry: UInt32, at word: Huffman.Word) {
+        let length = Int(word.length)
+        let reversed = Int(word.reversed)
+        if length <= Self.primaryBits {
+            for index in stride(from: reversed, to: 1 << Self.primaryBits, by: 1 << length) {
+                table[index] = entry
+            }
+        } else {
+            let link = table[reversed & ((1 << Self.primaryBits) &- 1)]
+            let offset = Int(link & 0xFFFF)
+            let bits = Int((link >> 16) & 31)
+            let start = reversed >> Self.primaryBits
+            for index in stride(from: start, to: 1 << bits, by: 1 << (length &- Self.primaryBits)) {
+                table[offset &+ index] = entry
             }
         }
     }
@@ -64,10 +68,10 @@ extension IETF.RFC.`1951`.HuffmanTree {
         from reader: inout IETF.RFC.`1951`.BitReader
     ) throws(IETF.RFC.`1951`.Error) -> UInt32? {
         let bits = reader.buffer
-        var entry = unsafe table[Int(truncatingIfNeeded: bits) & ((1 << primaryBits) - 1)]
+        var entry = unsafe table[Int(truncatingIfNeeded: bits) & ((1 << primaryBits) &- 1)]
         if entry & link != 0 {
             let width = (entry >> 16) & 31
-            let index = Int(truncatingIfNeeded: (bits >> UInt64(primaryBits)) & ((1 &<< UInt64(width)) &- 1))
+            let index = Int(truncatingIfNeeded: (bits >> UInt64(truncatingIfNeeded: primaryBits)) & ((1 &<< UInt64(width)) &- 1))
             entry = unsafe table[Int(entry & 0xFFFF) &+ index]
         }
         let length = Int((entry >> 16) & 31)

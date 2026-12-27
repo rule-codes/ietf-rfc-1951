@@ -30,28 +30,28 @@ extension IETF.RFC.`1951`.Matcher.Chains {
     ) {
         var position = start
         var known = resumed
-        let end = unsafe min(bytes.count - limit.lookahead, limit.end)
+        let end = unsafe min(bytes.count &- limit.lookahead, limit.end)
         while position < end, tokens.count < limit.tokens {
-            let match = known ?? find(at: position, longerThan: IETF.RFC.`1951`.Matcher.shortest - 1)
+            let match = known ?? find(at: position, longerThan: IETF.RFC.`1951`.Matcher.shortest &- 1)
             known = nil
             insert(position)
             guard match.distance > 0 else {
                 tokens.append(.literal(Byte(unsafe bytes[position])))
-                position += 1
+                position &+= 1
                 continue
             }
             if match.length < effort.lazy {
-                let next = find(at: position + 1, longerThan: match.length)
+                let next = find(at: position &+ 1, longerThan: match.length)
                 if next.distance > 0 {
                     tokens.append(.literal(Byte(unsafe bytes[position])))
-                    position += 1
+                    position &+= 1
                     known = next
                     continue
                 }
             }
             tokens.append(.reference(length: match.length, distance: match.distance))
             for offset in 1..<match.length { insert(position &+ offset) }
-            position += match.length
+            position &+= match.length
         }
         start = position
         resumed = known

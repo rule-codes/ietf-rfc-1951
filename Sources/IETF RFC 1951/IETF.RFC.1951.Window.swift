@@ -5,7 +5,7 @@ extension IETF.RFC.`1951` {
         public let bits: UInt8
 
         public init(bits: UInt8) throws(Error) {
-            guard (Self.smallest.bits...Self.largest.bits).contains(bits) else {
+            guard bits >= Self.smallest.bits, bits <= Self.largest.bits else {
                 throw .invalidWindow(bits)
             }
             self.bits = bits
@@ -23,7 +23,7 @@ extension IETF.RFC.`1951`.Window {
 
     public static let largest = Self(known: 15)
 
-    var size: Int { 1 << Int(bits) }
+    var size: Int { Int(1 as UInt16 &<< UInt16(bits)) }
 }
 
 extension IETF.RFC.`1951`.Window: Comparable {

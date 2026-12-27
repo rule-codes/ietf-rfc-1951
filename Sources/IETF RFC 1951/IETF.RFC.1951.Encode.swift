@@ -13,9 +13,8 @@ extension IETF.RFC.`1951` {
             rest = rest.dropFirst(piece.count)
             writer.writeBit(isFinal && rest.isEmpty ? 1 : 0)
             writer.writeBits(0, count: 2)
-            writer.alignToByte()
-            writer.writeUInt16LE(UInt16(piece.count))
-            writer.writeUInt16LE(~UInt16(piece.count))
+            writer.writeUInt16LE(UInt16(truncatingIfNeeded: piece.count))
+            writer.writeUInt16LE(~UInt16(truncatingIfNeeded: piece.count))
             writer.writeBytes(piece)
         } while !rest.isEmpty
     }
@@ -46,10 +45,10 @@ extension IETF.RFC.`1951` {
                     case .reference(let length, let distance):
                         let (lengthCode, lengthExtra, lengthExtraBits) = encodeLengthCode(length)
                         writer.writeCode(unsafe literals[lengthCode])
-                        writer.writeBits(UInt32(lengthExtra), count: lengthExtraBits)
+                        writer.writeBits(UInt32(truncatingIfNeeded: lengthExtra), count: lengthExtraBits)
                         let (distanceCode, distanceExtra, distanceExtraBits) = encodeDistanceCode(distance)
                         writer.writeCode(unsafe distances[distanceCode])
-                        writer.writeBits(UInt32(distanceExtra), count: distanceExtraBits)
+                        writer.writeBits(UInt32(truncatingIfNeeded: distanceExtra), count: distanceExtraBits)
                     }
                 }
                 writer.writeCode(unsafe literals[256])

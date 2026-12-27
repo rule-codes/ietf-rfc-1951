@@ -16,23 +16,15 @@ extension IETF.RFC.`1951` {
 
     static let fixedDistanceTree = HuffmanTree(fixedDistanceCode, payload: distancePayload)
 
-    static let fixedLiteralBook = Codebook(fixedLiteralCode, count: fixedLiteralLengths.count)
+    static let fixedLiteralBook = Codebook(fixedLiteralCode, of: fixedLiteralLengths)
 
-    static let fixedDistanceBook = Codebook(fixedDistanceCode, count: fixedDistanceLengths.count)
+    static let fixedDistanceBook = Codebook(fixedDistanceCode, of: fixedDistanceLengths)
 
     static func code(_ lengths: [UInt8]) -> Huffman.Code {
         do throws(Huffman.Error) {
             return try Huffman.Code(Huffman.Lengths(lengths))
         } catch {
             preconditionFailure("The lengths are not oversubscribed")
-        }
-    }
-
-    static func lengths(_ frequencies: [UInt64], limit: UInt8) -> [UInt8] {
-        do throws(Huffman.Error) {
-            return try Huffman.Lengths(frequencies: frequencies, limit: limit).values
-        } catch {
-            preconditionFailure("The limit has room for the alphabet")
         }
     }
 }

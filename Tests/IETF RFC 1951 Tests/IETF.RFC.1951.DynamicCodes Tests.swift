@@ -36,7 +36,7 @@ import Testing
                 }
             }
             literals[256] = 1
-            let codes = IETF.RFC.`1951`.DynamicCodes(literals: literals, distances: distances)
+            let codes = try IETF.RFC.`1951`.DynamicCodes(literals: literals, distances: distances)
             var writer = IETF.RFC.`1951`.BitWriter(into: [])
             writer.writeBits(0b101, count: 3)
             codes.write(into: &writer)

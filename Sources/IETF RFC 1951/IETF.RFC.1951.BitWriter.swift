@@ -28,8 +28,8 @@ extension IETF.RFC.`1951`.BitWriter {
 
     @inline(__always)
     mutating func writeBits(_ value: UInt32, count: Int) {
-        let masked = UInt64(value) & ((1 &<< UInt64(count)) &- 1)
-        accumulator |= masked &<< UInt64(bitCount)
+        let masked = UInt64(value) & ((1 &<< UInt64(truncatingIfNeeded: count)) &- 1)
+        accumulator |= masked &<< UInt64(truncatingIfNeeded: bitCount)
         bitCount &+= count
         if bitCount >= 32 {
             let word = UInt32(truncatingIfNeeded: accumulator)
