@@ -1,4 +1,5 @@
 import Byte
+import Random
 import Testing
 
 @testable import IETF_RFC_1951
@@ -40,7 +41,7 @@ extension `Inflate Equivalence Tests` {
         }
 
         private static var everyCodeTokens: [IETF.RFC.`1951`.LZ77Token] {
-            var rng = Seeded(1951)
+            var rng = Random.Splitmix64(seed: 1951)
             var tokens: [IETF.RFC.`1951`.LZ77Token] = (0..<33_000).map { _ in .literal(Byte(UInt8.random(in: 0...255, using: &rng))) }
             for length in (3...258) {
                 tokens.append(.reference(length: length, distance: 1 + length % 40))
@@ -62,7 +63,7 @@ extension `Inflate Equivalence Tests` {
             return tokens
         }
 
-        private static func randomCodeLengthLengths(using rng: inout Seeded) -> [Int] {
+        private static func randomCodeLengthLengths(using rng: inout Random.Splitmix64) -> [Int] {
             Corpus.completeLengths(count: 19, maxLength: 7, using: &rng)
         }
 
@@ -73,7 +74,7 @@ extension `Inflate Equivalence Tests` {
             Self.expectSame(fixed)
             #expect(!String(decoding: Self.fast(fixed).map(\.underlying), as: UTF8.self).contains("error"))
 
-            var rng = Seeded(7)
+            var rng = Random.Splitmix64(seed: 7)
             var writer = Reference.BitWriter()
             Corpus.dynamicBlock(
                 tokens,
@@ -91,7 +92,7 @@ extension `Inflate Equivalence Tests` {
 
         @Test(arguments: 0..<8)
         func `seeded multi-block streams with random complete trees decode alike`(seed: Int) {
-            var rng = Seeded(UInt64(seed) &+ 100)
+            var rng = Random.Splitmix64(seed: UInt64(seed) &+ 100)
             for _ in 0..<25 {
                 var writer = Reference.BitWriter()
                 let blocks = Int.random(in: 1...4, using: &rng)
@@ -144,7 +145,7 @@ extension `Inflate Equivalence Tests` {
 
         @Test
         func `degenerate dynamic trees decode alike`() {
-            var rng = Seeded(31)
+            var rng = Random.Splitmix64(seed: 31)
             let literalOnly = Corpus.tokens(count: 300, referenceShare: 0, using: &rng)
             let distanceOne: [IETF.RFC.`1951`.LZ77Token] = [.literal(Byte(7))] + (3...258).map { .reference(length: $0, distance: 1) }
 
@@ -176,7 +177,7 @@ extension `Inflate Equivalence Tests` {
 
         @Test(arguments: 0..<4)
         func `incomplete and oversubscribed trees decode alike`(seed: Int) {
-            var rng = Seeded(UInt64(seed) &+ 500)
+            var rng = Random.Splitmix64(seed: UInt64(seed) &+ 500)
             for _ in 0..<100 {
                 var writer = Reference.BitWriter()
                 let oversubscribed = Bool.random(using: &rng)
@@ -203,7 +204,7 @@ extension `Inflate Equivalence Tests` {
 
         @Test
         func `every truncation of a stream fails or succeeds alike`() {
-            var rng = Seeded(77)
+            var rng = Random.Splitmix64(seed: 77)
             let tokens = Corpus.tokens(count: 300, referenceShare: 0.3, using: &rng)
             var dynamic = Reference.BitWriter()
             Corpus.dynamicBlock(
@@ -230,7 +231,7 @@ extension `Inflate Equivalence Tests` {
 
         @Test(arguments: 0..<4)
         func `corrupted streams fail or succeed alike`(seed: Int) {
-            var rng = Seeded(UInt64(seed) &+ 900)
+            var rng = Random.Splitmix64(seed: UInt64(seed) &+ 900)
             let sources = [
                 Corpus.fixedStream(Self.everyCodeTokens.suffix(2000)),
                 IETF.RFC.`1951`.compress(Corpus.text(4000)),
@@ -248,7 +249,7 @@ extension `Inflate Equivalence Tests` {
 
         @Test(arguments: 0..<4)
         func `random bytes fail or succeed alike`(seed: Int) {
-            var rng = Seeded(UInt64(seed) &+ 1300)
+            var rng = Random.Splitmix64(seed: UInt64(seed) &+ 1300)
             for _ in 0..<1000 {
                 var stream = (0..<Int.random(in: 1...96, using: &rng)).map { _ in
                     Byte(UInt8.random(in: 0...255, using: &rng))

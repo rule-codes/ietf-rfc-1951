@@ -1,4 +1,5 @@
 import Byte
+import Random
 import Testing
 
 @testable import IETF_RFC_1951
@@ -42,7 +43,7 @@ import Testing
     }
 
     @Test func `codes of its own are left out only where they take more bits than the fixed ones`() throws {
-        var rng = Seeded(6)
+        var rng = Random.Splitmix64(seed: 6)
         var omitted = 0
         for round in 0..<3000 {
             let alphabet = Int.random(in: 1...12, using: &rng)

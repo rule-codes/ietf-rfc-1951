@@ -1,4 +1,5 @@
 import Byte
+import Random
 import Testing
 
 @testable import IETF_RFC_1951
@@ -15,7 +16,7 @@ import Testing
 
     @Test(arguments: IETF.RFC.`1951`.Level.allCases)
     func `seeded splits of larger inputs give the bytes of the whole`(level: IETF.RFC.`1951`.Level) throws {
-        var rng = Seeded(61)
+        var rng = Random.Splitmix64(seed: 61)
         for input in [Corpus.text(150_000), Corpus.runs(700_000), Corpus.random(140_000), Corpus.image(70_000)] {
             for window in [IETF.RFC.`1951`.Window.smallest, .largest] {
                 let whole = IETF.RFC.`1951`.compress(input, level: level, window: window)
@@ -35,7 +36,7 @@ import Testing
 
     @Test(arguments: IETF.RFC.`1951`.Level.allCases)
     func `what was given before a flush is readable after it`(level: IETF.RFC.`1951`.Level) throws {
-        var rng = Seeded(62)
+        var rng = Random.Splitmix64(seed: 62)
         let input = Corpus.text(90_000) + Corpus.random(70_000)
         var compressor = IETF.RFC.`1951`.Compressor(level: level)
         var decompressor = IETF.RFC.`1951`.Decompressor()

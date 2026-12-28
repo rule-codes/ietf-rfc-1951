@@ -1,4 +1,5 @@
 import Byte
+import Random
 import Testing
 
 @testable import IETF_RFC_1951
@@ -49,7 +50,7 @@ import Testing
 
     @Test func `code lengths that ask for more words than there are are refused`() {
         func stream(_ literal: [Int], _ distance: [Int], runs: [Int]? = nil) -> [Byte] {
-            var rng = Seeded(1)
+            var rng = Random.Splitmix64(seed: 1)
             var writer = Reference.BitWriter()
             Corpus.writeDynamicHeader(
                 literalLengths: literal,

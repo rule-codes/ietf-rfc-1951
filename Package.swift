@@ -31,6 +31,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/bit", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/huffman", branch: "main"),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
     ],
     targets: [
         .target(
@@ -61,6 +62,7 @@ let package = Package(
                 .target(name: "IETF RFC 1951"),
                 .target(name: "Zlib Shims", condition: .when(platforms: [.linux, .macOS])),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Random", package: "random"),
             ]
         ),
     ],

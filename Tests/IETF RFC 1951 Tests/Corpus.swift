@@ -1,4 +1,5 @@
 import Byte
+import Random
 
 @testable import IETF_RFC_1951
 
@@ -7,7 +8,7 @@ enum Corpus {}
 extension Corpus {
 
     static func image(_ count: Int, seed: UInt64 = 1) -> [Byte] {
-        var rng = Seeded(seed)
+        var rng = Random.Splitmix64(seed: seed)
         let width = 2048
         return (0..<count).map { i in
             let x = i % width
@@ -18,7 +19,7 @@ extension Corpus {
     }
 
     static func runs(_ count: Int, seed: UInt64 = 2) -> [Byte] {
-        var rng = Seeded(seed)
+        var rng = Random.Splitmix64(seed: seed)
         var bytes: [Byte] = []
         bytes.reserveCapacity(count + 4000)
         while bytes.count < count {
@@ -29,18 +30,18 @@ extension Corpus {
     }
 
     static func letters(_ count: Int, seed: UInt64 = 5) -> [Byte] {
-        var rng = Seeded(seed)
+        var rng = Random.Splitmix64(seed: seed)
         let alphabet = [Byte](utf8: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
         return (0..<count).map { _ in alphabet[Int.random(in: alphabet.indices, using: &rng)] }
     }
 
     static func random(_ count: Int, seed: UInt64 = 3) -> [Byte] {
-        var rng = Seeded(seed)
+        var rng = Random.Splitmix64(seed: seed)
         return (0..<count).map { _ in Byte(UInt8.random(in: 0...255, using: &rng)) }
     }
 
     static func text(_ count: Int, seed: UInt64 = 4) -> [Byte] {
-        var rng = Seeded(seed)
+        var rng = Random.Splitmix64(seed: seed)
         let words = Array(
             "the of and to in is was that for it with as his on be at by had this not are but from or have an they which one you were her all she there would their we him been has when who will more no if out so said what up its about into than them can only other new some could time these two may then"
                 .split(separator: " ")

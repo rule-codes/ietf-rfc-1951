@@ -1,10 +1,11 @@
 import Byte
+import Random
 
 @testable import IETF_RFC_1951
 
 extension Corpus {
 
-    static func completeLengths(count: Int, maxLength: Int, using rng: inout Seeded) -> [Int] {
+    static func completeLengths(count: Int, maxLength: Int, using rng: inout Random.Splitmix64) -> [Int] {
         guard count > 1 else {
             return [Int](repeating: 1, count: count)
         }
@@ -42,7 +43,7 @@ extension Corpus {
         count: Int,
         referenceShare: Double,
         maxDistance: Int = 32768,
-        using rng: inout Seeded
+        using rng: inout Random.Splitmix64
     ) -> [IETF.RFC.`1951`.LZ77Token] {
         var produced = 0
         var tokens: [IETF.RFC.`1951`.LZ77Token] = []

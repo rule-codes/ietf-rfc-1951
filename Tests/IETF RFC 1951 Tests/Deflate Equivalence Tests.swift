@@ -1,4 +1,5 @@
 import Byte
+import Random
 import Testing
 
 @testable import IETF_RFC_1951
@@ -21,7 +22,7 @@ extension `Deflate Equivalence Tests` {
 
         @Test(arguments: 0..<4)
         func `the bit writer writes what the plain bit writer writes`(seed: Int) {
-            var rng = Seeded(UInt64(seed) &+ 40)
+            var rng = Random.Splitmix64(seed: UInt64(seed) &+ 40)
             for _ in 0..<200 {
                 var fast = IETF.RFC.`1951`.BitWriter(into: [])
                 var plain = Reference.BitWriter()

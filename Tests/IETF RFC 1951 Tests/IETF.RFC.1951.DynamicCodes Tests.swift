@@ -1,4 +1,5 @@
 import Byte
+import Random
 import Testing
 
 @testable import IETF_RFC_1951
@@ -21,7 +22,7 @@ import Testing
 
     @Test(arguments: 0..<4)
     func `a block with a code of its own reads back, whatever symbols it holds`(seed: Int) throws {
-        var rng = Seeded(UInt64(seed) &+ 80)
+        var rng = Random.Splitmix64(seed: UInt64(seed) &+ 80)
         for (count, share) in [(1, 0.0), (400, 0), (400, 0.5), (3000, 0.1)] {
             let tokens = Corpus.tokens(count: count, referenceShare: share, using: &rng)
             var literals = [UInt64](repeating: 0, count: 286)

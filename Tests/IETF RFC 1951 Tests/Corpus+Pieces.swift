@@ -1,10 +1,11 @@
 import Byte
+import Random
 
 @testable import IETF_RFC_1951
 
 extension Corpus {
 
-    static func pieces(of bytes: [Byte], upTo largest: Int, using rng: inout Seeded) -> [ArraySlice<Byte>] {
+    static func pieces(of bytes: [Byte], upTo largest: Int, using rng: inout Random.Splitmix64) -> [ArraySlice<Byte>] {
         var pieces: [ArraySlice<Byte>] = []
         var rest = bytes[...]
         while !rest.isEmpty {

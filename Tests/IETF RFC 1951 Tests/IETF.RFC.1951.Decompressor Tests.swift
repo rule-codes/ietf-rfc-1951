@@ -1,4 +1,5 @@
 import Byte
+import Random
 import Testing
 
 @testable import IETF_RFC_1951
@@ -6,7 +7,7 @@ import Testing
 @Suite struct `IETF.RFC.1951.Decompressor Tests` {
     private static var streams: [(stream: [Byte], input: [Byte])] {
         let input = Corpus.text(500)
-        var rng = Seeded(70)
+        var rng = Random.Splitmix64(seed: 70)
         let tokens = Corpus.tokens(count: 60, referenceShare: 0.4, using: &rng)
         var writer = Reference.BitWriter()
         Corpus.dynamicBlock(
@@ -44,7 +45,7 @@ import Testing
 
     @Test(arguments: IETF.RFC.`1951`.Level.allCases)
     func `seeded splits of larger streams give the bytes of the whole`(level: IETF.RFC.`1951`.Level) throws {
-        var rng = Seeded(71)
+        var rng = Random.Splitmix64(seed: 71)
         for input in [Corpus.text(300_000), Corpus.runs(700_000), Corpus.random(300_000)] {
             let stream = IETF.RFC.`1951`.compress(input, level: level)
             for largest in [40, 5000, 200_000] {
@@ -105,7 +106,7 @@ import Testing
             }
             return (output, nil)
         }
-        var rng = Seeded(72)
+        var rng = Random.Splitmix64(seed: 72)
         for (source, _) in Self.streams {
             for _ in 0..<100 {
                 var stream = source
@@ -170,7 +171,7 @@ extension `IETF.RFC.1951.Decompressor Tests` {
         level: IETF.RFC.`1951`.Level,
         maximum: Cardinal
     ) throws {
-        var rng = Seeded(73)
+        var rng = Random.Splitmix64(seed: 73)
         for input in [Corpus.text(300_000), Corpus.runs(700_000), Corpus.random(300_000)] {
             let stream = IETF.RFC.`1951`.compress(input, level: level)
             for largest in [40, 5000, 200_000] {
