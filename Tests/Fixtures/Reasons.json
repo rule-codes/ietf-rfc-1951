@@ -169,7 +169,7 @@
   },
   {
     "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Decompressor.swift update precondition",
-    "digest": "ac3f5d819d410509-d0e01043bad55f1c",
+    "digest": "9464b4bb227d4493-3a686b7d9380ddc2",
     "claim": "safe",
     "reason": "used is the position of the reader, which is at least 0: it starts at 0, refill() and copy(maximum:into:) only add to it, and giveBack() takes off at most position.",
     "writer": 10018
@@ -259,11 +259,11 @@
     "writer": 10018
   },
   {
-    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift fill unseen",
-    "digest": "da85b9dc8514210d-2f73bfce998a4fb1",
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift fill precondition",
+    "digest": "1eb67e5eb51be142-2f73bfce998a4fb1",
     "claim": "safe",
     "reason": "No length is above 15: Trees.Reading.append gets 0 to 15 from readRun, and the fixed lengths are 5 to 9; reversed makes a number of as many bits as the word is long. So bits is from 1 to 5 and the count from 2 to 32; repeatElement asks for a count of at least 0.",
-    "writer": 10018
+    "writer": 11707
   },
   {
     "place": "Sources/IETF RFC 1951/IETF.RFC.1951.HuffmanTree.swift write precondition",
@@ -371,11 +371,11 @@
     "writer": 10018
   },
   {
-    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift grow unseen",
-    "digest": "ccca690cc1236353-197dea824414f912",
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift grow precondition",
+    "digest": "42880ccbc27a4669-197dea824414f912",
     "claim": "safe",
     "reason": "open(capacity:) asks for the lesser of 131072 and at least 1024 more than bytes.count, which is then the count of the known bytes, at most 32768; makeRoom(givingTo:maximum:) asks for the lesser of 131072 and twice bytes.count, which starts below 131072 and never passes it. So the count is at least 0.",
-    "writer": 10018
+    "writer": 11707
   },
   {
     "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift makeRoom range",
@@ -414,17 +414,17 @@
   },
   {
     "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Inflated.swift withTail precondition",
-    "digest": "cb1ee82c41119197-08e8dcb0358cb264",
+    "digest": "3e93a26568eb4664-e757812451602910",
     "claim": "safe",
     "reason": "Decompressor.read(_:into:maximum:) calls open(capacity:) before it advances, which grows an empty buffer to at least 1024 places, and nothing takes places away, so the buffer has an address.",
     "writer": 10018
   },
   {
-    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.LengthRun.swift runs unseen",
-    "digest": "1fb59e89f31fc497-c87acaaaf909c46a",
+    "place": "Sources/IETF RFC 1951/IETF.RFC.1951.LengthRun.swift runs precondition",
+    "digest": "3827b2c4a82483f8-c87acaaaf909c46a",
     "claim": "safe",
     "reason": "count starts as the length of a run, at least 1, and each step takes off at most count, so it is at least 0.",
-    "writer": 10018
+    "writer": 11707
   },
   {
     "place": "Sources/IETF RFC 1951/IETF.RFC.1951.Matcher.Chains.swift encode index",
