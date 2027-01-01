@@ -63,6 +63,7 @@ let package = Package(
                 .target(name: "Zlib Shims", condition: .when(platforms: [.linux, .macOS])),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Random", package: "random"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

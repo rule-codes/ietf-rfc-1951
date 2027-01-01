@@ -1,4 +1,5 @@
 import Byte
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import IETF_RFC_1951
@@ -54,7 +55,7 @@ extension `IETF.RFC.1951 Tests` {
         @Suite
         struct `Edge Case` {
 
-            @Test(.timeLimit(.minutes(1)), arguments: [IETF.RFC.`1951`.Level.fast, .balanced, .best])
+            @Test(.hang, arguments: [IETF.RFC.`1951`.Level.fast, .balanced, .best])
             func `a long run of one byte compresses in linear time and round-trips`(level: IETF.RFC.`1951`.Level) throws {
                 let input = [Byte](repeating: Byte(0x2A), count: 4 << 20)
                 let compressed = IETF.RFC.`1951`.compress(input, level: level)
