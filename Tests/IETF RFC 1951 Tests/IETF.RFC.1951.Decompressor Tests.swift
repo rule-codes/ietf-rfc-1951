@@ -211,6 +211,19 @@ extension `IETF.RFC.1951.Decompressor Tests` {
         #expect(output == input)
     }
 
+    @Test(arguments: IETF.RFC.`1951`.Level.allCases)
+    func `output that fits the bound exactly leaves nothing waiting`(level: IETF.RFC.`1951`.Level) throws {
+        for input in [Corpus.text(300), Corpus.runs(700), Corpus.random(100), Corpus.text(100_000)] {
+            let stream = IETF.RFC.`1951`.compress(input, level: level)
+            var decompressor = IETF.RFC.`1951`.Decompressor()
+            var output: [Byte] = []
+            let end = try decompressor.update(stream, into: &output, maximum: Cardinal(UInt(input.count)))
+            #expect(decompressor.status == .finished)
+            #expect(end == stream.count)
+            #expect(output == input)
+        }
+    }
+
     @Test func `a body far larger than the bound is unpacked in the window and the bound`() throws {
         var compressor = IETF.RFC.`1951`.Compressor()
         var stream: [Byte] = []

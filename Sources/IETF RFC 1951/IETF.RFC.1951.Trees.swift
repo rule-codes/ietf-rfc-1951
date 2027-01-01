@@ -87,6 +87,13 @@ extension IETF.RFC.`1951`.Trees {
                 throw .invalidLengthCode(Int(entry & 0xFFFF))
             }
         }
-        return .noRoom
+        guard out.room == 0 else { return .noRoom }
+        bits.refill()
+        var next = bits
+        guard let entry = try unsafe RFC.HuffmanTree.decode(literal, from: &next),
+            entry >> RFC.kindShift == RFC.kindEnd
+        else { return .noRoom }
+        bits = next
+        return .endOfBlock
     }
 }
