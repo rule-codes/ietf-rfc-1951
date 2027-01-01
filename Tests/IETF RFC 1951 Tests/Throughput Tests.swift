@@ -6,7 +6,7 @@ import Testing
 enum `Throughput Tests` {}
 
 extension `Throughput Tests` {
-    @Suite
+    @Suite(.bug("https://github.com/rule-codes/Issues/issues/422"))
     struct `Throughput on 8 MB inputs, printed and not asserted` {
 
         private static func seconds(_ body: () throws -> Void) rethrows -> Double {
@@ -19,7 +19,7 @@ extension `Throughput Tests` {
             return best
         }
 
-        @Test(.bug("https://github.com/rule-codes/Issues/issues/422"))
+        @Test
         func `inflate and deflate throughput`() throws {
             for name in ["image", "runs", "random", "text"] {
                 try Self.measure(name)
