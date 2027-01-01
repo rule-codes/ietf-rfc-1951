@@ -15,9 +15,9 @@ extension IETF.RFC.`1951`.Trees {
         private let literalCount: Int
         private let distanceCount: Int
         private let runCount: Int
-        private var runLengths: [UInt8] = []
+        private var runLengths: [Huffman.Length] = []
         private var runTable: Huffman.Table?
-        private var lengths: [UInt8] = []
+        private var lengths: [Huffman.Length] = []
         private var runRoom: IETF.RFC.`1951`.Trees.Room
         private var literalRoom: IETF.RFC.`1951`.Trees.Room
         private var distanceRoom: IETF.RFC.`1951`.Trees.Room
@@ -67,11 +67,11 @@ extension IETF.RFC.`1951`.Trees.Reading {
         while runLengths.count < runCount {
             reader.refill()
             guard let length = reader.take(3) else { return nil }
-            runLengths.append(UInt8(truncatingIfNeeded: length))
-            runRoom.take(UInt8(truncatingIfNeeded: length))
+            runLengths.append(Huffman.Length(clamping: length))
+            runRoom.take(Huffman.Length(clamping: length))
             guard runRoom.canBeFilled else { throw .invalidCodeLengthCodes }
         }
-        var ordered = [UInt8](repeating: 0, count: IETF.RFC.`1951`.codeLengthOrder.count)
+        var ordered = [Huffman.Length](repeating: 0, count: IETF.RFC.`1951`.codeLengthOrder.count)
         for (symbol, length) in zip(IETF.RFC.`1951`.codeLengthOrder, runLengths) { ordered[symbol] = length }
         let table = Huffman.Table(try Self.code(ordered, orThrow: .invalidCodeLengthCodes), order: .lsb)
         runTable = table
@@ -86,7 +86,7 @@ extension IETF.RFC.`1951`.Trees.Reading {
         guard let match = table[UInt32(truncatingIfNeeded: reader.buffer)] else { throw .invalidHuffmanCode }
         var next = reader
         guard next.take(Int(match.length)) != nil else { return false }
-        let value: UInt8
+        let value: Huffman.Length
         let base: Int
         let extraBits: Int
         switch match.symbol {
@@ -101,7 +101,7 @@ extension IETF.RFC.`1951`.Trees.Reading {
             (value, base, extraBits) = (0, 11, 7)
 
         default:
-            (value, base, extraBits) = (UInt8(truncatingIfNeeded: match.symbol), 1, 0)
+            (value, base, extraBits) = (Huffman.Length(clamping: match.symbol), 1, 0)
         }
         var count = base &+ Int(next.known(extraBits))
         guard lengths.count &+ count <= total else { throw .invalidLiteralLengthTree }
@@ -114,7 +114,7 @@ extension IETF.RFC.`1951`.Trees.Reading {
         return true
     }
 
-    private mutating func append(_ length: UInt8) throws(IETF.RFC.`1951`.Error) {
+    private mutating func append(_ length: Huffman.Length) throws(IETF.RFC.`1951`.Error) {
         lengths.append(length)
         if lengths.count <= literalCount {
             literalRoom.take(length)
@@ -130,7 +130,7 @@ extension IETF.RFC.`1951`.Trees.Reading {
     }
 
     private static func code(
-        _ lengths: [UInt8],
+        _ lengths: [Huffman.Length],
         orThrow refusal: IETF.RFC.`1951`.Error
     ) throws(IETF.RFC.`1951`.Error) -> Huffman.Code {
         do throws(Huffman.Error) {

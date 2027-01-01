@@ -1,3 +1,5 @@
+internal import Huffman
+
 extension IETF.RFC.`1951`.Trees {
 
     struct Room {
@@ -14,10 +16,10 @@ extension IETF.RFC.`1951`.Trees {
 
 extension IETF.RFC.`1951`.Trees.Room {
 
-    mutating func take(_ length: UInt8) {
+    mutating func take(_ length: Huffman.Length) {
         unread &-= 1
         guard length > 0 else { return }
-        free &-= 1 << (15 &- Int(length))
+        free &-= 1 << (15 &- Int(length.bits))
         used &+= 1
     }
 

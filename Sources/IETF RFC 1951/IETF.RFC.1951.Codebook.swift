@@ -6,7 +6,7 @@ extension IETF.RFC.`1951` {
 
         let words: [UInt32]
 
-        init(_ code: Huffman.Code, of lengths: [UInt8]) {
+        init(_ code: Huffman.Code, of lengths: [Huffman.Length]) {
             words = lengths.indices.map { symbol in
                 code[UInt16(truncatingIfNeeded: symbol)].map { $0.reversed | UInt32($0.length) << 16 } ?? 0
             }

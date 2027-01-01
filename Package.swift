@@ -62,6 +62,7 @@ let package = Package(
                 .target(name: "IETF RFC 1951"),
                 .target(name: "Zlib Shims", condition: .when(platforms: [.linux, .macOS])),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Huffman", package: "huffman"),
                 .product(name: "Random", package: "random"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]

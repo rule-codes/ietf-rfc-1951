@@ -1,4 +1,5 @@
 import Byte
+import Huffman
 import Random
 import Testing
 
@@ -6,9 +7,9 @@ import Testing
 
 @Suite struct `IETF.RFC.1951.DynamicCodes Tests` {
     @Test func `runs of lengths say every length once`() {
-        for (value, count) in [(UInt8(0), 1), (0, 2), (0, 3), (0, 10), (0, 11), (0, 138), (0, 139), (0, 286), (7, 1), (7, 3), (7, 4), (7, 7), (7, 9)] {
+        for (value, count) in [(0 as Huffman.Length, 1), (0, 2), (0, 3), (0, 10), (0, 11), (0, 138), (0, 139), (0, 286), (7, 1), (7, 3), (7, 4), (7, 7), (7, 9)] {
             var said = 0
-            for run in IETF.RFC.`1951`.LengthRun.runs(of: [UInt8](repeating: value, count: count)) {
+            for run in IETF.RFC.`1951`.LengthRun.runs(of: [Huffman.Length](repeating: value, count: count)) {
                 switch run.symbol {
                 case 16: said += run.extra + 3
                 case 17: said += run.extra + 3

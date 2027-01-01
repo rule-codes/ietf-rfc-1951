@@ -2,11 +2,11 @@ internal import Huffman
 
 extension IETF.RFC.`1951` {
 
-    static let fixedLiteralLengths: [UInt8] =
-        [UInt8](repeating: 8, count: 144) + [UInt8](repeating: 9, count: 112)
-        + [UInt8](repeating: 7, count: 24) + [UInt8](repeating: 8, count: 8)
+    static let fixedLiteralLengths: [Huffman.Length] =
+        [Huffman.Length](repeating: 8, count: 144) + [Huffman.Length](repeating: 9, count: 112)
+        + [Huffman.Length](repeating: 7, count: 24) + [Huffman.Length](repeating: 8, count: 8)
 
-    static let fixedDistanceLengths = [UInt8](repeating: 5, count: 32)
+    static let fixedDistanceLengths = [Huffman.Length](repeating: 5, count: 32)
 
     static let fixedLiteralCode = code(fixedLiteralLengths)
 
@@ -20,7 +20,7 @@ extension IETF.RFC.`1951` {
 
     static let fixedDistanceBook = Codebook(fixedDistanceCode, of: fixedDistanceLengths)
 
-    static func code(_ lengths: [UInt8]) -> Huffman.Code {
+    static func code(_ lengths: [Huffman.Length]) -> Huffman.Code {
         do throws(Huffman.Error) {
             return try Huffman.Code(Huffman.Lengths(lengths))
         } catch {

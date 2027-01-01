@@ -1,4 +1,5 @@
 import Byte
+import Huffman
 
 @testable import IETF_RFC_1951
 
@@ -41,7 +42,7 @@ extension Reference {
         case 1:
             try decodeHuffmanBlock(
                 from: &reader,
-                literalTree: try Tree(lengths: IETF.RFC.`1951`.fixedLiteralLengths.map(Int.init), refusal: .invalidLiteralLengthTree),
+                literalTree: try Tree(lengths: IETF.RFC.`1951`.fixedLiteralLengths.map { Int($0.bits) }, refusal: .invalidLiteralLengthTree),
                 distanceTree: try Tree(lengths: [Int](repeating: 5, count: 32), refusal: .invalidDistanceTree),
                 into: &output,
                 origin: origin
