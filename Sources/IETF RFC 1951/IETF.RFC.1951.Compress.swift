@@ -28,11 +28,4 @@ extension IETF.RFC.`1951` {
         compress(input, into: &output, level: level, window: window)
         return output
     }
-
-    static func withBytes<Bytes, Value>(
-        of bytes: Bytes,
-        _ body: (UnsafeBufferPointer<Byte>) -> Value
-    ) -> Value where Bytes: Swift::Collection, Bytes.Element == Byte {
-        bytes.withContiguousStorageIfAvailable(body) ?? Array(bytes).withUnsafeBufferPointer(body)
-    }
 }

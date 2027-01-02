@@ -1,5 +1,6 @@
 public import Byte
 public import Cardinal
+internal import Standard_Library_Extensions
 
 extension IETF.RFC.`1951` {
 
@@ -78,11 +79,24 @@ extension IETF.RFC.`1951`.Decompressor {
         Output: RangeReplaceableCollection,
         Output.Element == Byte
     {
-        let used = unsafe IETF.RFC.`1951`.withBytes(of: input) { bytes in
-            unsafe read(UnsafeRawBufferPointer(bytes), into: &output, maximum: Int(clamping: maximum))
-        }
+        let used = try unsafe input.withUnsafeBufferPointer { bytes in
+            Result { () throws(IETF.RFC.`1951`.Error) in
+                try unsafe update(bytes, maximum: maximum) { unsafe output.append(contentsOf: $0) }
+            }
+        }.get()
+        return input.index(input.startIndex, offsetBy: Int(clamping: used))
+    }
+
+    @unsafe
+    @discardableResult
+    public mutating func update(
+        _ input: UnsafeBufferPointer<Byte>,
+        maximum: Cardinal = .max,
+        handing body: (UnsafeBufferPointer<Byte>) -> Void
+    ) throws(IETF.RFC.`1951`.Error) -> Cardinal {
+        let used = unsafe read(UnsafeRawBufferPointer(input), maximum: Int(clamping: maximum), handing: body)
         if case .failed(let error) = step { throw error }
-        return input.dropFirst(used).startIndex
+        return Cardinal(UInt(used))
     }
 
     public func finish() throws(IETF.RFC.`1951`.Error) {
@@ -93,21 +107,21 @@ extension IETF.RFC.`1951`.Decompressor {
         }
     }
 
-    private mutating func read<Output: RangeReplaceableCollection>(
+    private mutating func read(
         _ bytes: UnsafeRawBufferPointer,
-        into output: inout Output,
-        maximum: Int
-    ) -> Int where Output.Element == Byte {
-        var room = maximum &- inflated.give(to: &output, maximum: maximum)
+        maximum: Int,
+        handing body: (UnsafeBufferPointer<Byte>) -> Void
+    ) -> Int {
+        var room = unsafe maximum &- inflated.give(maximum: maximum, to: body)
         isPaused = false
         inflated.open(capacity: 4 &* bytes.count)
         var reader = unsafe IETF.RFC.`1951`.BitReader(bytes, held: held)
         do throws(IETF.RFC.`1951`.Error) {
-            while try advance(&reader, into: &output, room: &room) {}
+            while try unsafe advance(&reader, room: &room, handing: body) {}
         } catch {
             step = .failed(error)
         }
-        room &-= inflated.give(to: &output, maximum: room)
+        unsafe room &-= inflated.give(maximum: room, to: body)
         if isPaused {
             reader.giveBack()
         }
@@ -115,11 +129,11 @@ extension IETF.RFC.`1951`.Decompressor {
         return reader.position
     }
 
-    private mutating func advance<Output: RangeReplaceableCollection>(
+    private mutating func advance(
         _ reader: inout IETF.RFC.`1951`.BitReader,
-        into output: inout Output,
-        room: inout Int
-    ) throws(IETF.RFC.`1951`.Error) -> Bool where Output.Element == Byte {
+        room: inout Int,
+        handing body: (UnsafeBufferPointer<Byte>) -> Void
+    ) throws(IETF.RFC.`1951`.Error) -> Bool {
         switch step {
         case .header:
             return try readHeader(&reader)
@@ -131,7 +145,7 @@ extension IETF.RFC.`1951`.Decompressor {
                 return true
             }
             step = .stored(count &- copied)
-            return proceed(into: &output, room: &room)
+            return unsafe proceed(room: &room, handing: body)
 
         case .lengths(nil):
             guard let reading = try IETF.RFC.`1951`.Trees.Reading(from: &reader) else { return false }
@@ -154,7 +168,7 @@ extension IETF.RFC.`1951`.Decompressor {
             switch pause {
             case .endOfInput: return false
             case .endOfBlock: endBlock(&reader)
-            case .noRoom: return proceed(into: &output, room: &room)
+            case .noRoom: return unsafe proceed(room: &room, handing: body)
             }
             return true
 
@@ -163,16 +177,16 @@ extension IETF.RFC.`1951`.Decompressor {
         }
     }
 
-    private mutating func proceed<Output: RangeReplaceableCollection>(
-        into output: inout Output,
-        room: inout Int
-    ) -> Bool where Output.Element == Byte {
+    private mutating func proceed(
+        room: inout Int,
+        handing body: (UnsafeBufferPointer<Byte>) -> Void
+    ) -> Bool {
         if inflated.isReached(maximum: room) {
             isPaused = true
             return false
         }
         guard inflated.isFull else { return false }
-        room &-= inflated.makeRoom(givingTo: &output, maximum: room)
+        unsafe room &-= inflated.makeRoom(maximum: room, givingTo: body)
         return true
     }
 

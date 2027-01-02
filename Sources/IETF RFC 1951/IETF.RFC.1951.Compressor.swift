@@ -1,4 +1,5 @@
 public import Byte
+internal import Standard_Library_Extensions
 
 extension IETF.RFC.`1951` {
 
@@ -46,7 +47,7 @@ extension IETF.RFC.`1951`.Compressor {
         Output: RangeReplaceableCollection,
         Output.Element == Byte
     {
-        unsafe IETF.RFC.`1951`.withBytes(of: input) { bytes in
+        unsafe input.withUnsafeBufferPointer { bytes in
             var rest = unsafe bytes[...]
             while unsafe !rest.isEmpty {
                 unsafe self.input.append(contentsOf: rest.prefix(Self.piece))

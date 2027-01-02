@@ -40,15 +40,15 @@ extension IETF.RFC.`1951`.Inflated {
         bytes.append(contentsOf: repeatElement(Byte(0), count: capacity &- bytes.count))
     }
 
-    mutating func makeRoom<Output: RangeReplaceableCollection>(
-        givingTo output: inout Output,
-        maximum: Int
-    ) -> Int where Output.Element == Byte {
+    mutating func makeRoom(
+        maximum: Int,
+        givingTo body: (UnsafeBufferPointer<Byte>) -> Void
+    ) -> Int {
         guard bytes.count == Self.largest else {
             grow(to: min(2 &* bytes.count, Self.largest))
             return 0
         }
-        let handed = give(to: &output, maximum: maximum)
+        let handed = unsafe give(maximum: maximum, to: body)
         let window = IETF.RFC.`1951`.Window.largest.size
         let recent = (count &- window)..<count
         bytes.withUnsafeMutableBytes { bytes in
@@ -59,14 +59,14 @@ extension IETF.RFC.`1951`.Inflated {
         return handed
     }
 
-    mutating func give<Output: RangeReplaceableCollection>(
-        to output: inout Output,
-        maximum: Int
-    ) -> Int where Output.Element == Byte {
+    mutating func give(
+        maximum: Int,
+        to body: (UnsafeBufferPointer<Byte>) -> Void
+    ) -> Int {
         let handed = min(count &- given, maximum)
         guard handed > 0 else { return 0 }
         bytes.withUnsafeBufferPointer { bytes in
-            unsafe output.append(contentsOf: UnsafeBufferPointer(rebasing: bytes[given..<(given &+ handed)]))
+            unsafe body(UnsafeBufferPointer(rebasing: bytes[given..<(given &+ handed)]))
         }
         given &+= handed
         return handed
