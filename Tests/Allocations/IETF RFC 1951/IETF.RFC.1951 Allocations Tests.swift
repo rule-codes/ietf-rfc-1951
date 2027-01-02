@@ -5,7 +5,7 @@
     import Testing
 
     extension Allocations {
-        static let text: [Byte] = Swift.Array("hello, hello, hello".utf8).map { Byte($0) }
+        static let text: [Byte] = [Byte](utf8: "hello, hello, hello")
         static let deflated: [Byte] = IETF.RFC.`1951`.compress(text)
 
         @Test

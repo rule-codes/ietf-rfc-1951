@@ -8,7 +8,7 @@ enum `DEFLATE zlib Interop Tests` {}
 extension `DEFLATE zlib Interop Tests` {
     @Suite
     struct `DEFLATE interoperability with zlib` {
-        private static func bytes(_ values: [UInt8]) -> [Byte] { values.map { Byte($0) } }
+        private static func bytes(_ values: [UInt8]) -> [Byte] { [Byte](bitPatterns: values) }
 
         private static let text: [UInt8] =
             Array(repeating: Array("The quick brown fox jumps over the lazy dog. ".utf8), count: 12).flatMap { $0 }

@@ -17,7 +17,7 @@ extension `Inflate Equivalence Tests` {
             do throws(IETF.RFC.`1951`.Error) {
                 try IETF.RFC.`1951`.decompress(input, into: &output)
             } catch {
-                output.append(contentsOf: [Byte](utf8: "error: \(error)"))
+                output.append(utf8: "error: \(error)")
             }
             return output
         }
@@ -27,7 +27,7 @@ extension `Inflate Equivalence Tests` {
             do throws(IETF.RFC.`1951`.Error) {
                 try Reference.decompress(input, into: &output)
             } catch {
-                output.append(contentsOf: [Byte](utf8: "error: \(error)"))
+                output.append(utf8: "error: \(error)")
             }
             return output
         }
